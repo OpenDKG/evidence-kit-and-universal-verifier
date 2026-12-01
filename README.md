@@ -175,7 +175,7 @@ evidence-kit-and-universal-verifier/
     TRUST_MODEL.md
     PHASE2_NOTES.md
   spikes/             # Phase 0 browser bundling spike
-  .github/workflows/  # CI
+  .github/workflows/  # CI and manual live chain check
 ```
 
 ---

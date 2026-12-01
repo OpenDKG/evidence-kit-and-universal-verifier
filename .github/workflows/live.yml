@@ -1,0 +1,38 @@
+name: Live chain check
+
+on:
+  workflow_dispatch:
+    inputs:
+      rpc_url:
+        description: Base Sepolia EVM JSON-RPC endpoint
+        required: false
+        default: https://sepolia.base.org
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env:
+      DKG_RPC_URL: ${{ inputs.rpc_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Verify all real fixtures on-chain
+        run: pnpm verify:live
