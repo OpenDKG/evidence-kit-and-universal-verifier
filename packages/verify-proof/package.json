@@ -22,12 +22,13 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@opendkg/evidence-core": "workspace:*"
   },
   "devDependencies": {
+    "happy-dom": "21.0.4",
     "typescript": "5.9.3",
     "vite": "8.4.0",
     "vitest": "4.0.18"

@@ -18,7 +18,8 @@
     "phase0:spike": "pnpm --filter @opendkg/evidence-core phase0:spike",
     "sample:pack": "pnpm --filter @opendkg/evidence-core exec node scripts/make-sample-pack.mjs",
     "real:kas": "pnpm --filter @opendkg/evidence-core exec node scripts/reproduce-real-kas.mjs",
-    "verify:live": "pnpm --filter @opendkg/evidence-core exec node scripts/verify-live-kas.mjs"
+    "verify:live": "pnpm --filter @opendkg/evidence-core exec node scripts/verify-live-kas.mjs",
+    "smoke:firefox": "node scripts/firefox-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

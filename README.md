@@ -229,6 +229,10 @@ starting the demo.
 
 ![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.jpg)
 
+Chrome and Firefox are both smoke-tested. The optional Firefox run uses
+`pnpm smoke:firefox`; if Playwright is installed globally, set
+`PLAYWRIGHT_MODULE` to its path.
+
 ### Phase 0 reproducibility commands
 
 ```bash

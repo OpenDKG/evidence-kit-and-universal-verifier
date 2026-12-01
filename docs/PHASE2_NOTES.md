@@ -11,10 +11,12 @@
 | `<verify-proof>` bundle size | 119.9 KB raw / 34.5 KB gzip |
 | Demo bundle size | 90.9 KB raw / 29.6 KB gzip |
 | Zero-upload network audit | Pass (see below) |
-| CLI vs component parity | Same verdict on the same sample pack; automated test still open |
-| Firefox | Not tested |
+| CLI vs component parity | **Pass** — automated `happy-dom` test compares the full offline verdict |
+| Firefox | **Pass** — demo and `<verify-proof>` verified on-chain (screenshot below) |
 | Accessibility audit | Not done |
 | Static deployment | Not done |
+| History selector | Partial — optional `state-index` input; no root dropdown yet |
+| Session cache | Not implemented |
 
 ## Zero-upload network audit
 
@@ -44,11 +46,18 @@ payload is read with `File.arrayBuffer()`/`readPack` and never uploaded.
 - RPC endpoints must allow browser `POST` requests from the page origin.
 - Base Sepolia's public RPC allows the browser flow used in this audit.
 
+## Firefox smoke test
+
+`pnpm smoke:firefox` drives the running demo in headless Firefox, loads the
+sample pack, verifies it on Base Sepolia, and then checks the
+`<verify-proof>` page. If Playwright is installed globally, set
+`PLAYWRIGHT_MODULE` to its module path.
+
+![Firefox demo verification](media/demo-firefox.png)
+
 ## Open Phase 2 gates
 
-1. Test Firefox.
-2. Automate CLI vs `<verify-proof>` verdict parity.
-3. Test the UAL + payload mode and private-roots input in a browser.
-4. Add a historical state selector and session cache to the demo.
-5. Accessibility and mobile review.
-6. Deploy the static app.
+1. Test the UAL + payload mode and private-roots input in a browser.
+2. Add a historical root dropdown and a short-lived session cache to the demo.
+3. Accessibility and mobile review.
+4. Deploy the static app.
