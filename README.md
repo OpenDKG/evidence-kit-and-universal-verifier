@@ -214,7 +214,7 @@ node packages/cli/dist/index.js inspect-ual \
   --rpc https://sepolia.base.org
 ```
 
-Every command supports `--json` with the stable `dkg-verify/v1` verdict shape.
+Every command supports `--json` with the stable `dkg-verify/v1` verdict shape. `dkg-verify pack create` writes a `pack.zip` from a UAL, payload, and verified or caller-supplied root.
 
 ### Try the web app
 

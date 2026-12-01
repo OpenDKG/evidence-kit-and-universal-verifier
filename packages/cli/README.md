@@ -17,7 +17,16 @@ dkg-verify verify-pack pack.zip [--rpc URL] [--state-index N] [--json]
 dkg-verify fingerprint <ual> --file <file> --payload public.nq \
   (--rpc URL | --expected-root 0x...) \
   [--private-roots roots.json] [--state-index N] [--json]
+
+dkg-verify pack create <out.zip> --ual <ual> --payload public.nq \
+  (--rpc URL | --expected-root 0x...) \
+  [--expected-leaf-count N] [--private-roots roots.json] \
+  [--has-private] [--state-index N] [--json]
 ```
+
+`pack create` writes an unsigned `pack.zip` and records the manifest. With
+`--rpc` it reads the root and leaf count from chain; offline creation requires
+both `--expected-root` and `--expected-leaf-count`.
 
 `fingerprint` hashes a local file with SHA-256, verifies the KA, and searches the
 verified payload for the digest in hex, `sha256:hex`, base64, base64url,

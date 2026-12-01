@@ -172,6 +172,46 @@ describe("dkg-verify CLI", () => {
     expect(output.matches).toHaveLength(0);
   });
 
+  it("creates a pack and verifies it offline", () => {
+    const dir = mkdtempSync(resolve(tmpdir(), "dkg-verify-pack-create-"));
+    const packPath = resolve(dir, "pack.zip");
+    const payloadPath = tempPayload();
+
+    const created = run([
+      "pack", "create", packPath,
+      "--ual", fixture.ual,
+      "--payload", payloadPath,
+      "--expected-root", fixture.expected_root,
+      "--expected-leaf-count", String(fixture.expected_leaf_count),
+      "--json",
+    ]);
+    expect(created.status).toBe(0);
+    const output = JSON.parse(created.stdout) as {
+      schema: string;
+      manifest: { expected_root: string; expected_leaf_count: number };
+    };
+    expect(output.schema).toBe("dkg-verify/pack-create/v1");
+    expect(output.manifest.expected_root).toBe(fixture.expected_root);
+    expect(output.manifest.expected_leaf_count).toBe(fixture.expected_leaf_count);
+
+    const verified = run(["verify-pack", packPath, "--json"]);
+    expect(verified.status).toBe(0);
+    const verdict = JSON.parse(verified.stdout) as { status: string };
+    expect(verdict.status).toBe("pack_consistent_offline");
+  });
+
+  it("requires a leaf count for an offline pack", () => {
+    const dir = mkdtempSync(resolve(tmpdir(), "dkg-verify-pack-create-missing-"));
+    const result = run([
+      "pack", "create", resolve(dir, "pack.zip"),
+      "--ual", fixture.ual,
+      "--payload", tempPayload(),
+      "--expected-root", fixture.expected_root,
+    ]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("--expected-leaf-count");
+  });
+
   it("requires a file for fingerprint", () => {
     const result = run([
       "fingerprint",

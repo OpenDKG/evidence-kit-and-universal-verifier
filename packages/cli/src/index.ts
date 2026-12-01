@@ -1,10 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import {
   ConflictingStateIndexError,
   PackError,
   RpcClient,
   UalError,
+  createPackZip,
   exitCodeForStatus,
   findDigestLiterals,
   parseNQuads,
@@ -22,7 +23,7 @@ import type {
 } from "@opendkg/evidence-core";
 
 const VERSION = "0.1.0";
-const COMMANDS = ["inspect-ual", "verify-ual", "verify-pack", "fingerprint"] as const;
+const COMMANDS = ["inspect-ual", "verify-ual", "verify-pack", "fingerprint", "pack"] as const;
 type Command = (typeof COMMANDS)[number];
 
 const HELP = `dkg-verify/${VERSION}
@@ -35,6 +36,7 @@ Commands:
   verify-ual <ual>    Verify a payload against on-chain state or an expected root
   verify-pack <pack>  Verify a pack.zip offline or against on-chain state
   fingerprint <ual>   Hash a local file and search its digest in a verified KA
+  pack create <out>   Build a pack.zip from a UAL, payload, and expected root
 
 Options:
   -h, --help          Display help
@@ -73,6 +75,23 @@ Options:
   --state-index <n>  Historical root index (must match manifest.state_index)
   --json             Print machine-readable JSON
 `,
+  pack: `Usage: dkg-verify pack create <out.zip> --ual <ual> --payload <public.nq> (--rpc <url> | --expected-root <hex>) [options]
+
+Build a pack.zip from a public payload and a verified or caller-supplied root.
+The manifest is unsigned; offline verification is an internal consistency check.
+
+Options:
+  --ual <ual>               Knowledge Asset UAL (required)
+  --payload <file>          Public N-Quads payload (required)
+  --rpc <url>               Read the root and leaf count from chain
+  --expected-root <hex>     Offline root
+  --expected-leaf-count <n> Leaf count for an offline pack
+  --private-roots <file>    JSON array of private 32-byte sub-roots
+  --has-private             Declare private content
+  --state-index <n>         Root index (default: latest for RPC, 0 for offline)
+  --created-at <iso>        Override manifest created_at
+  --json                    Print machine-readable JSON
+`,
   fingerprint: `Usage: dkg-verify fingerprint <ual> --file <file> --payload <public.nq> (--rpc <url> | --expected-root <hex>) [options]
 
 Hash a local file with SHA-256, verify the KA, and search the verified KA's
@@ -95,11 +114,15 @@ interface CliValues {
   version?: boolean;
   json?: boolean;
   rpc?: string;
+  ual?: string;
   payload?: string;
   file?: string;
   "expected-root"?: string;
+  "expected-leaf-count"?: string;
   "private-roots"?: string;
   "state-index"?: string;
+  "has-private"?: boolean;
+  "created-at"?: string;
 }
 
 async function main(): Promise<void> {
@@ -112,11 +135,15 @@ async function main(): Promise<void> {
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
         rpc: { type: "string" },
+        ual: { type: "string" },
         payload: { type: "string" },
         file: { type: "string" },
         "expected-root": { type: "string" },
+        "expected-leaf-count": { type: "string" },
         "private-roots": { type: "string" },
         "state-index": { type: "string" },
+        "has-private": { type: "boolean" },
+        "created-at": { type: "string" },
       },
       allowPositionals: true,
       strict: true,
@@ -155,6 +182,13 @@ async function main(): Promise<void> {
   }
   if (command === "fingerprint") {
     await fingerprint(target, values);
+    return;
+  }
+  if (command === "pack") {
+    if (target !== "create") failUsage(`unknown pack command: ${target}`);
+    const output = positionals[2];
+    if (!output) failUsage("pack create requires an output path");
+    await packCreate(output, values);
     return;
   }
   await verifyPack(target, values);
@@ -241,6 +275,125 @@ async function verifyPack(packPath: string, values: CliValues): Promise<void> {
 
   printVerdict(verdict, values.json);
   process.exitCode = exitCodeForStatus(verdict.status);
+}
+
+async function packCreate(output: string, values: CliValues): Promise<void> {
+  if (!values.ual) failUsage("pack create requires --ual <ual>");
+  if (!values.payload) failUsage("pack create requires --payload <file>");
+  if (!values.rpc && !values["expected-root"]) {
+    failUsage("pack create requires --rpc <url> or --expected-root <hex>");
+  }
+  if (values.rpc && values["expected-root"]) {
+    failUsage("choose either --rpc or --expected-root, not both");
+  }
+
+  const identity = parseUal(values.ual);
+  const publicNq = await readText(values.payload);
+  const privateRoots = values["private-roots"]
+    ? await readPrivateRoots(values["private-roots"])
+    : [];
+  const requestedStateIndex = values["state-index"] !== undefined
+    ? parseStateIndex(values["state-index"])
+    : undefined;
+
+  let stateIndex: number;
+  let expectedRoot: string;
+  let expectedLeafCount: number;
+  let kaId: string | undefined;
+
+  if (values.rpc) {
+    const client = new RpcClient(values.rpc);
+    const candidate = await resolveOnChainKaId(client, identity);
+    const state = await readOnChainState(client, identity.chain, candidate.kaId);
+    stateIndex = requestedStateIndex ?? state.roots.length - 1;
+    const selected = state.roots[stateIndex];
+    if (!selected) {
+      failUsage(`state-index ${stateIndex} does not exist; the KA has ${state.roots.length} root(s)`);
+    }
+    expectedRoot = selected.root;
+    if (selected.leafCount !== null) {
+      expectedLeafCount = selected.leafCount;
+    } else if (values["expected-leaf-count"] !== undefined) {
+      expectedLeafCount = parseLeafCount(values["expected-leaf-count"]);
+    } else {
+      failUsage(
+        "historical state has no on-chain leaf count; provide --expected-leaf-count",
+      );
+    }
+    kaId = candidate.kaId.toString();
+  } else {
+    expectedRoot = values["expected-root"] as string;
+    if (values["expected-leaf-count"] === undefined) {
+      failUsage("offline pack creation requires --expected-leaf-count <n>");
+    }
+    expectedLeafCount = parseLeafCount(values["expected-leaf-count"]);
+    stateIndex = requestedStateIndex ?? 0;
+  }
+
+  const hasPrivate = values["has-private"] === true || privateRoots.length > 0;
+  const manifest = {
+    ual: values.ual,
+    chain: identity.chainId,
+    state_index: stateIndex,
+    expected_root: expectedRoot,
+    expected_leaf_count: expectedLeafCount,
+    has_private: hasPrivate,
+    created_at: values["created-at"] ?? new Date().toISOString(),
+    tool_version: "0.1.0",
+    ...(kaId ? { ka_id: kaId } : {}),
+  };
+
+  const zip = createPackZip({
+    manifest,
+    publicNq,
+    privateRoots,
+    readme: [
+      "Evidence Kit & Universal Verifier pack",
+      "",
+      `UAL: ${identity.ual}`,
+      `State index: ${stateIndex}`,
+      `Expected root: ${expectedRoot}`,
+      `Expected leaf count: ${expectedLeafCount}`,
+      "",
+      "manifest.json is unsigned. Offline verification is an internal",
+      "consistency check and is NOT proof of on-chain anchoring.",
+      "",
+    ].join("\n"),
+  });
+
+  await writeFile(output, zip);
+
+  const result = {
+    schema: "dkg-verify/pack-create/v1",
+    path: output,
+    bytes: zip.byteLength,
+    sha256: sha256Hex(zip),
+    payload_sha256: sha256Hex(new TextEncoder().encode(publicNq)),
+    manifest,
+  };
+
+  if (values.json) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`Pack:          ${output}`);
+    console.log(`Bytes:         ${result.bytes}`);
+    console.log(`Pack SHA-256:  ${result.sha256}`);
+    console.log(`Payload SHA:   ${result.payload_sha256}`);
+    console.log(`UAL:           ${manifest.ual}`);
+    console.log(`State index:   ${manifest.state_index}`);
+    console.log(`Root:          ${manifest.expected_root}`);
+    console.log(`Leaf count:    ${manifest.expected_leaf_count}`);
+    console.log(`Private:       ${manifest.has_private ? "declared" : "none"}`);
+  }
+}
+
+function parseLeafCount(value: string): number {
+  if (!/^(0|[1-9][0-9]*)$/.test(value)) {
+    failUsage("--expected-leaf-count must be a non-negative integer");
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) failUsage("--expected-leaf-count is too large");
+  return parsed;
 }
 
 async function fingerprint(ual: string, values: CliValues): Promise<void> {

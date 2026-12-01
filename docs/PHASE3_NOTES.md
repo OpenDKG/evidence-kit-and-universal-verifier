@@ -31,6 +31,12 @@ dkg-verify fingerprint <ual> --file <file> --payload public.nq \
 - Exit `0` only when the KA is verified and at least one literal matches.
 - Offline searches are explicitly labelled as not on-chain.
 
+### Pack writer
+
+`dkg-verify pack create` builds an unsigned `pack.zip` from a UAL, a public
+payload, and either a live on-chain root or an offline root plus leaf count. The
+CLI integration test creates a pack and immediately verifies it offline.
+
 ### Demo tab
 
 The demo has a **File fingerprint** tab. It hashes the selected file locally,
