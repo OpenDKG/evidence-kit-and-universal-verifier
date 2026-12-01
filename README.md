@@ -229,8 +229,9 @@ starting the demo.
 
 ![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.jpg)
 
-Chrome and Firefox are both smoke-tested. The optional Firefox run uses
-`pnpm smoke:firefox`; if Playwright is installed globally, set
+Chrome and Firefox are both smoke-tested, including the UAL + payload mode,
+the `<verify-proof>` component, and a 390 px mobile layout. The optional Firefox
+run uses `pnpm smoke:firefox`; if Playwright is installed globally, set
 `PLAYWRIGHT_MODULE` to its path.
 
 ### Phase 0 reproducibility commands
@@ -248,7 +249,7 @@ pnpm verify:live          # verify all real fixtures against Base Sepolia
 
 - **Phase 0** — protocol audit, golden vectors, browser bundling spike, real KA reproductions. **Complete.**
 - **Phase 1** — `@opendkg/evidence-core` + `dkg-verify` CLI. **Exit gate closed: live 5/5 KAs, 24+ tamper variants, ZIP guards, ABI/deployment parity, JSON Schema.**
-- **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; polish and accessibility review in progress.**
+- **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; Firefox, UAL + payload, mobile, history, and zero-upload audited. Accessibility and static deployment remain.**
 - **Phase 3** — optional C2PA content-credentials viewer and local PDF/file fingerprint matching. **Deferred until Phases 1–2 are release-grade.**
 
 The architecture is deliberately protocol-adapter shaped: DKG V10 is the first complete adapter. Additional evidence formats are out of scope until the DKG MVP ships cleanly.

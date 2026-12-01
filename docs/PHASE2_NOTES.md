@@ -12,10 +12,12 @@
 | Demo bundle size | 90.9 KB raw / 29.6 KB gzip |
 | Zero-upload network audit | Pass (see below) |
 | CLI vs component parity | **Pass** — automated `happy-dom` test compares the full offline verdict |
-| Firefox | **Pass** — demo and `<verify-proof>` verified on-chain (screenshot below) |
-| Accessibility audit | Not done |
+| Firefox | **Pass** — demo, UAL + payload mode, and `<verify-proof>` verified on-chain |
+| UAL + payload mode | **Pass** — real LabsTrail payload verified in Firefox |
+| Mobile layout | **Pass** — 390px viewport has no horizontal overflow |
+| Root history selector | **Pass** — loads roots and lets the user select an index |
+| Accessibility audit | Not done (labels, roles, and focus are present; no formal audit) |
 | Static deployment | Not done |
-| History selector | Partial — optional `state-index` input; no root dropdown yet |
 | Session cache | Not implemented |
 
 ## Zero-upload network audit
@@ -55,9 +57,16 @@ sample pack, verifies it on Base Sepolia, and then checks the
 
 ![Firefox demo verification](media/demo-firefox.png)
 
+## Mobile
+
+The same Firefox smoke run opens a 390 × 844 viewport and asserts that the
+document has no horizontal overflow.
+
+![Mobile demo layout](media/demo-mobile.png)
+
 ## Open Phase 2 gates
 
-1. Test the UAL + payload mode and private-roots input in a browser.
-2. Add a historical root dropdown and a short-lived session cache to the demo.
-3. Accessibility and mobile review.
+1. Browser test for a private-root payload.
+2. Short-lived session cache for RPC reads.
+3. Formal accessibility audit.
 4. Deploy the static app.

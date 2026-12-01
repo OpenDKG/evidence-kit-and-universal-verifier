@@ -91,6 +91,13 @@
               <input id="ual-state-index" type="text" inputmode="numeric" placeholder="latest" />
             </label>
           </div>
+          <div class="actions">
+            <button id="load-history" class="btn ghost" type="button">Load root history</button>
+          </div>
+          <label id="history-field" class="field hidden">
+            <span>Select root</span>
+            <select id="ual-history"></select>
+          </label>
           <p class="hint">
             A UAL alone is not content verification. This mode requires a payload
             and a live RPC check; use the CLI for an offline expected-root check.

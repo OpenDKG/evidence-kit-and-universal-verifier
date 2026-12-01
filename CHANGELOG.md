@@ -17,12 +17,14 @@
   five real Base Sepolia KA fixtures, and live verification of all five.
 - Phase 1 hardening: CLI integration tests, RPC failure coverage, real ZIP bomb
   and ZIP64 rejection, ABI/deployment parity checks, and 24+ tamper variants.
-- Phase 2 browser audit: live on-chain and offline modes in Chrome, zero-upload
-  network evidence, and `<verify-proof>` bundle under 35 KB gzip.
+- Phase 2 browser audit: live on-chain and offline modes in Chrome and Firefox,
+  UAL + payload mode, a 390 px mobile layout, a root-history selector,
+  zero-upload network evidence, automated CLI/component parity, and
+  `<verify-proof>` under 35 KB gzip.
 
 ### Known limits
 
-- Firefox, automated CLI/component parity, accessibility, and static deployment
-  are still open Phase 2 items.
+- A formal accessibility audit and static deployment are still open Phase 2
+  items; a private-root browser test is also still missing.
 - C2PA and PDF/file fingerprint tabs (Phase 3) are not implemented.
 - The `@opendkg` npm scope must be confirmed before publishing.

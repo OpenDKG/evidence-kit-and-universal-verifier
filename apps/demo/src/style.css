@@ -245,7 +245,7 @@ h1 {
 .field { display: grid; gap: 7px; font-size: 13px; font-weight: 650; }
 .field small { color: var(--muted); font-weight: 500; }
 
-input[type="text"], input[type="url"], input[type="file"] {
+input[type="text"], input[type="url"], input[type="file"], select {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -255,6 +255,8 @@ input[type="text"], input[type="url"], input[type="file"] {
   font: inherit;
   font-size: 14px;
 }
+
+select { cursor: pointer; }
 
 input[type="file"] { padding: 9px; cursor: pointer; }
 

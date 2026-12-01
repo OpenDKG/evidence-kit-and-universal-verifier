@@ -24,6 +24,7 @@ try {
 const base = process.env.DEMO_URL ?? "http://127.0.0.1:5173/";
 const here = dirname(fileURLToPath(import.meta.url));
 const mediaDir = resolve(here, "../docs/media");
+const payloadPath = resolve(here, "../apps/demo/public/fixtures/labstrail-ka-58.nq");
 mkdirSync(mediaDir, { recursive: true });
 
 const browser = await firefox.launch({ headless: true });
@@ -38,7 +39,19 @@ try {
     throw new Error(`Firefox demo verdict was not green:\n${verdictText}`);
   }
   await page.screenshot({ path: resolve(mediaDir, "demo-firefox.png"), fullPage: true });
-  console.log("PASS: Firefox demo verified on-chain.");
+  console.log("PASS: Firefox pack mode verified on-chain.");
+
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.locator("#tab-ual").click();
+  await page.locator("#ual").fill("did:dkg:base:84532/0xd701ed157232ad5e14bc4134a8d10d64d86f13b3/58");
+  await page.locator("#payload-file").setInputFiles(payloadPath);
+  await page.locator("#verify-ual").click();
+  await page.locator(".verdict").waitFor({ state: "visible", timeout: 30_000 });
+  const ualVerdictText = await page.locator(".verdict").innerText();
+  if (!ualVerdictText.includes("Verified against on-chain state")) {
+    throw new Error(`Firefox UAL verdict was not green:\n${ualVerdictText}`);
+  }
+  console.log("PASS: Firefox UAL + payload mode verified on-chain.");
 
   await page.goto(new URL("component.html", base).toString(), { waitUntil: "networkidle" });
   await page.waitForFunction(
@@ -47,6 +60,17 @@ try {
     { timeout: 30_000 },
   );
   console.log("PASS: Firefox <verify-proof> verified on-chain.");
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mobile.goto(base, { waitUntil: "networkidle" });
+  const overflow = await mobile.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  if (overflow) throw new Error("Mobile layout has horizontal overflow.");
+  await mobile.locator("#dropzone").waitFor({ state: "visible" });
+  await mobile.screenshot({ path: resolve(mediaDir, "demo-mobile.png"), fullPage: true });
+  await mobile.close();
+  console.log("PASS: mobile viewport has no horizontal overflow.");
 } finally {
   await browser.close();
 }

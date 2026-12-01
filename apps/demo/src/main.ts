@@ -1,6 +1,10 @@
 import {
   PackError,
+  RpcClient,
+  parseUal,
+  readOnChainState,
   readPack,
+  resolveOnChainKaId,
   verdictLabel,
   verdictTone,
   verify,
@@ -29,6 +33,9 @@ const payloadFile = $<HTMLInputElement>("payload-file");
 const privateRootsFile = $<HTMLInputElement>("private-roots-file");
 const ualRpc = $<HTMLInputElement>("ual-rpc");
 const ualStateIndex = $<HTMLInputElement>("ual-state-index");
+const loadHistoryButton = $<HTMLButtonElement>("load-history");
+const historyField = $<HTMLLabelElement>("history-field");
+const historySelect = $<HTMLSelectElement>("ual-history");
 const verifyUalButton = $<HTMLButtonElement>("verify-ual");
 const message = $<HTMLDivElement>("message");
 const result = $<HTMLElement>("result");
@@ -81,6 +88,12 @@ dropzone.addEventListener("drop", (event) => {
 verifyPackButton.addEventListener("click", () => void runPackVerification());
 loadSampleButton.addEventListener("click", () => void loadSample());
 verifyUalButton.addEventListener("click", () => void runUalVerification());
+loadHistoryButton.addEventListener("click", () => void loadHistory());
+historySelect.addEventListener("change", () => {
+  ualStateIndex.value = historySelect.value;
+});
+ualInput.addEventListener("input", resetHistory);
+ualRpc.addEventListener("input", resetHistory);
 
 async function loadPackFile(file: File): Promise<void> {
   hideMessage();
@@ -166,6 +179,61 @@ async function runPackVerification(): Promise<void> {
   } finally {
     setBusy(verifyPackButton, false, "Verify pack");
   }
+}
+
+async function loadHistory(): Promise<void> {
+  hideMessage();
+  const ual = ualInput.value.trim();
+  if (!ual) {
+    showMessage("Enter a UAL.", "error");
+    return;
+  }
+  const rpc = ualRpc.value.trim();
+  if (!rpc) {
+    showMessage("Enter an RPC endpoint.", "error");
+    return;
+  }
+
+  loadHistoryButton.disabled = true;
+  loadHistoryButton.textContent = "Loading…";
+  try {
+    const identity = parseUal(ual);
+    const client = new RpcClient(rpc);
+    const candidate = await resolveOnChainKaId(client, identity);
+    const state = await readOnChainState(client, identity.chain, candidate.kaId);
+
+    historySelect.replaceChildren();
+    for (const root of state.roots) {
+      const option = document.createElement("option");
+      option.value = String(root.index);
+      const leaf = root.leafCount === null ? "leaf count n/a" : `${root.leafCount} leaves`;
+      option.textContent = `[${root.index}] ${root.root.slice(0, 10)}…${root.root.slice(-8)} · ${leaf} · ${root.timestamp ?? "no timestamp"}`;
+      historySelect.append(option);
+    }
+
+    const latest = state.roots[state.roots.length - 1];
+    if (latest) {
+      historySelect.value = String(latest.index);
+      ualStateIndex.value = String(latest.index);
+    }
+    historyField.classList.remove("hidden");
+    showMessage(
+      `Loaded ${state.roots.length} root(s) from ${state.contractVersion}.`,
+      "ok",
+    );
+  } catch (error) {
+    resetHistory();
+    showMessage(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    loadHistoryButton.disabled = false;
+    loadHistoryButton.textContent = "Load root history";
+  }
+}
+
+function resetHistory(): void {
+  historyField.classList.add("hidden");
+  historySelect.replaceChildren();
+  ualStateIndex.value = "";
 }
 
 async function runUalVerification(): Promise<void> {
