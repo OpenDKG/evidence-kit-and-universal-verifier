@@ -227,6 +227,8 @@ Open the printed localhost URL, click **Load sample pack**, and press
 There is also a `<verify-proof>` component test page at `/component.html` after
 starting the demo.
 
+![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.jpg)
+
 ### Phase 0 reproducibility commands
 
 ```bash
