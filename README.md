@@ -230,9 +230,10 @@ starting the demo.
 ![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.jpg)
 
 Chrome and Firefox are both smoke-tested, including the UAL + payload mode,
-the `<verify-proof>` component, and a 390 px mobile layout. The optional Firefox
-run uses `pnpm smoke:firefox`; if Playwright is installed globally, set
-`PLAYWRIGHT_MODULE` to its path.
+the `<verify-proof>` component, and a 390 px mobile layout. axe-core reports no
+serious or critical WCAG 2 A/AA violations. The optional browser runs use
+`pnpm smoke:firefox` and `pnpm smoke:a11y`; if Playwright is installed globally,
+set `PLAYWRIGHT_MODULE` to its path.
 
 ### Phase 0 reproducibility commands
 

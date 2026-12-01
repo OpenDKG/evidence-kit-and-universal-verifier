@@ -19,10 +19,12 @@
     "sample:pack": "pnpm --filter @opendkg/evidence-core exec node scripts/make-sample-pack.mjs",
     "real:kas": "pnpm --filter @opendkg/evidence-core exec node scripts/reproduce-real-kas.mjs",
     "verify:live": "pnpm --filter @opendkg/evidence-core exec node scripts/verify-live-kas.mjs",
-    "smoke:firefox": "node scripts/firefox-smoke.mjs"
+    "smoke:firefox": "node scripts/firefox-smoke.mjs",
+    "smoke:a11y": "node scripts/a11y-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "axe-core": "4.14.1",
     "tsup": "8.5.1",
     "typescript": "5.9.3",
     "vitest": "4.0.18"

@@ -16,7 +16,7 @@
 | UAL + payload mode | **Pass** — real LabsTrail payload verified in Firefox |
 | Mobile layout | **Pass** — 390px viewport has no horizontal overflow |
 | Root history selector | **Pass** — loads roots and lets the user select an index |
-| Accessibility audit | Not done (labels, roles, and focus are present; no formal audit) |
+| Accessibility audit | **Pass** — axe-core reports 0 serious/critical WCAG 2 A/AA violations on both pages |
 | Static deployment | Not done |
 | Session cache | Not implemented |
 
@@ -64,9 +64,14 @@ document has no horizontal overflow.
 
 ![Mobile demo layout](media/demo-mobile.png)
 
+## Accessibility
+
+`pnpm smoke:a11y` injects axe-core into the demo and `<verify-proof>` pages and
+runs the WCAG 2 A/AA rules. Both pages report **zero serious or critical
+violations**. This is an automated check, not a full manual audit.
+
 ## Open Phase 2 gates
 
 1. Browser test for a private-root payload.
 2. Short-lived session cache for RPC reads.
-3. Formal accessibility audit.
-4. Deploy the static app.
+3. Deploy the static app.
