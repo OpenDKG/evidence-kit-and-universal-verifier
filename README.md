@@ -9,6 +9,9 @@ Evidence Kit & Universal Verifier is an open-source toolkit for answering one na
 It is built for auditors, developers, data publishers, and downstream applications that need to check **byte integrity and provenance** without running a DKG node, without uploading private data to a server, and without trusting a vendor's verification page.
 
 > **Status:** Phase 0 complete. The core engine, CLI, web app, and `<verify-proof>` Web Component are an early implementation of Phases 1–2. The API is not stable yet.
+>
+> **Publishing note:** `@opendkg` is the intended npm scope for the OpenDKG
+> organization. Confirm registry ownership before the first npm publish.
 
 ---
 
