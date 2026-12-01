@@ -81,7 +81,7 @@ This is **not** an official OriginTrail, Umanitek, or C2PA product. It is an ind
 
 ## Proof it works
 
-Phase 0 closed with five real Base Sepolia Knowledge Assets reproduced exactly — same root and same leaf count as `DKGKnowledgeAssets`:
+Phase 0 closed with five real Base Sepolia Knowledge Assets reproduced exactly — same root and same leaf count as `DKGKnowledgeAssets` — and all five also pass a live on-chain check:
 
 | KA number (LabsTrail publisher) | Leaves | Result |
 | :--- | ---: | :--- |
@@ -91,7 +91,11 @@ Phase 0 closed with five real Base Sepolia Knowledge Assets reproduced exactly �
 | `.../0xd701ed157232ad5e14bc4134a8d10d64d86f13b3/55` | 17 | root + leaf count match |
 | `.../0xd701ed157232ad5e14bc4134a8d10d64d86f13b3/58` | 32 | root + leaf count match |
 
-The exact payloads are stored as offline fixtures in `packages/core/test/fixtures/real/` and re-checked by the test suite without network access.
+The exact payloads are stored as offline fixtures in `packages/core/test/fixtures/real/` and re-checked by the test suite without network access. Run the live check with:
+
+```bash
+pnpm verify:live
+```
 
 ---
 
@@ -169,6 +173,7 @@ evidence-kit-and-universal-verifier/
   docs/
     PROTOCOL_NOTES.md
     TRUST_MODEL.md
+    PHASE2_NOTES.md
   spikes/             # Phase 0 browser bundling spike
   .github/workflows/  # CI
 ```
@@ -227,7 +232,8 @@ starting the demo.
 ```bash
 pnpm golden:generate      # regenerate test vectors from pinned DKG code
 pnpm phase0:spike         # browser bundle-size / libp2p leakage spike
-pnpm --filter @opendkg/evidence-core exec node scripts/reproduce-real-kas.mjs
+pnpm real:kas             # reproduce real Labstrail KAs from their public pages
+pnpm verify:live          # verify all real fixtures against Base Sepolia
 ```
 
 ---
@@ -235,7 +241,7 @@ pnpm --filter @opendkg/evidence-core exec node scripts/reproduce-real-kas.mjs
 ## Roadmap
 
 - **Phase 0** — protocol audit, golden vectors, browser bundling spike, real KA reproductions. **Complete.**
-- **Phase 1** — `@opendkg/evidence-core` + `dkg-verify` CLI. **Implemented; hardening and more tamper coverage in progress.**
+- **Phase 1** — `@opendkg/evidence-core` + `dkg-verify` CLI. **Exit gate closed: live 5/5 KAs, 24+ tamper variants, ZIP guards, ABI/deployment parity, JSON Schema.**
 - **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; polish and accessibility review in progress.**
 - **Phase 3** — optional C2PA content-credentials viewer and local PDF/file fingerprint matching. **Deferred until Phases 1–2 are release-grade.**
 

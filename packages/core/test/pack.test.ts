@@ -56,7 +56,7 @@ function patchCentralName(zip: Uint8Array, from: string, to: string): Uint8Array
 function patchCentralField(
   zip: Uint8Array,
   name: string,
-  field: "versionMadeBy" | "externalAttributes" | "uncompressedSize",
+  field: "versionMadeBy" | "externalAttributes" | "uncompressedSize" | "compressedSize" | "flags",
   value: number,
 ): Uint8Array {
   const copy = zip.slice();
@@ -73,6 +73,8 @@ function patchCentralField(
       if (field === "versionMadeBy") view.setUint16(offset + 4, value, true);
       if (field === "externalAttributes") view.setUint32(offset + 38, value >>> 0, true);
       if (field === "uncompressedSize") view.setUint32(offset + 24, value >>> 0, true);
+      if (field === "compressedSize") view.setUint32(offset + 20, value >>> 0, true);
+      if (field === "flags") view.setUint16(offset + 8, value, true);
       return copy;
     }
     offset += 46 + nameLength + extraLength + commentLength;
@@ -172,5 +174,32 @@ describe("readPack", () => {
     const pack = buildPack({ "aa.txt": strToU8("a") });
     const oversized = patchCentralField(pack, "aa.txt", "uncompressedSize", 30 * 1024 * 1024);
     expect(() => readPack(oversized)).toThrowError(/decompressed limit/);
+  });
+
+  it("rejects an actual compressed bomb", () => {
+    const big = "a".repeat(2 * 1024 * 1024);
+    const pack = buildPack({ "aa.txt": strToU8(big) });
+    const bomb = patchCentralField(pack, "aa.txt", "uncompressedSize", 1024);
+    expect(() => readPack(bomb)).toThrowError(PackError);
+  });
+
+  it("rejects too many entries", () => {
+    const extra = Object.fromEntries(
+      Array.from({ length: 19 }, (_, index) => [`x${index}.txt`, strToU8("x")]),
+    );
+    const pack = buildPack(extra);
+    expect(() => readPack(pack)).toThrowError(/entries/);
+  });
+
+  it("rejects encrypted entries", () => {
+    const pack = buildPack({ "aa.txt": strToU8("a") });
+    const encrypted = patchCentralField(pack, "aa.txt", "flags", 1);
+    expect(() => readPack(encrypted)).toThrowError(/encrypted/);
+  });
+
+  it("rejects ZIP64 entries", () => {
+    const pack = buildPack({ "aa.txt": strToU8("a") });
+    const zip64 = patchCentralField(pack, "aa.txt", "compressedSize", 0xffffffff);
+    expect(() => readPack(zip64)).toThrowError(/ZIP64/);
   });
 });

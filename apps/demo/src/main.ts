@@ -28,6 +28,7 @@ const ualInput = $<HTMLInputElement>("ual");
 const payloadFile = $<HTMLInputElement>("payload-file");
 const privateRootsFile = $<HTMLInputElement>("private-roots-file");
 const ualRpc = $<HTMLInputElement>("ual-rpc");
+const ualStateIndex = $<HTMLInputElement>("ual-state-index");
 const verifyUalButton = $<HTMLButtonElement>("verify-ual");
 const message = $<HTMLDivElement>("message");
 const result = $<HTMLElement>("result");
@@ -184,6 +185,12 @@ async function runUalVerification(): Promise<void> {
     showMessage("Choose a public N-Quads payload.", "error");
     return;
   }
+  const stateIndexText = ualStateIndex.value.trim();
+  if (stateIndexText && !/^(0|[1-9][0-9]*)$/.test(stateIndexText)) {
+    showMessage("State index must be a non-negative integer, or empty for latest.", "error");
+    return;
+  }
+  const stateIndex = stateIndexText ? Number(stateIndexText) : undefined;
 
   setBusy(verifyUalButton, true, "Verifying…");
   try {
@@ -199,6 +206,7 @@ async function runUalVerification(): Promise<void> {
       payloadSource: "file",
       payloadPath: file.name,
       ...(privateRoots ? { privateRoots } : {}),
+      ...(stateIndex !== undefined ? { stateIndex } : {}),
     });
     renderVerdict(verdict);
   } catch (error) {

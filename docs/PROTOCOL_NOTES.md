@@ -375,3 +375,23 @@ One bundling-spike caveat: the `setimmediate` polyfill in `rdf-canonize`
 contains a guarded `process.nextTick` branch, and the bundle contains the string
 `Buffer` as part of `ArrayBuffer` checks. Neither is a Node built-in import, and
 the spike contains no `libp2p`, `node:*`, or `require("fs")` references.
+
+---
+
+## 11. Phase 1 exit gate status
+
+| Gate | Status |
+| :--- | :--- |
+| CLI verifies 3–5 real KAs on-chain | **Pass** — 5/5 via `pnpm verify:live` against Base Sepolia |
+| 20+ tampered fixtures rejected | **Pass** — 24 tamper variants plus a one-character literal change |
+| Offline `verify-pack` with no network | **Pass** — CLI integration test asserts `pack_consistent_offline` and `on_chain_root: null` |
+| `verify-ual` without `--rpc`/`--expected-root` exits 2 | **Pass** — CLI integration test |
+| CI with mocked RPC failures | **Pass** — HTTP error, network error, invalid JSON, JSON-RPC error, chain mismatch, unsupported version, empty root history |
+| Real ZIP bomb / ZIP64 / encrypted ZIP rejected | **Pass** — pack tests |
+| ABI selectors and deployment addresses pinned | **Pass** — `test/parity.test.ts` against `test/fixtures/pinned/reference.json` |
+| Verdict v1 JSON Schema | **Pass** — `schema/dkg-verify-v1.json` validated with Ajv |
+| Reorder/dedupe invariants and graph exclusion | **Pass** — golden vectors |
+
+Phase 1 is closed for the CLI/core surface. Phase 2 browser gates (Firefox,
+automated CLI/component parity, zero-upload DevTools evidence, accessibility)
+and Phase 3 remain open.

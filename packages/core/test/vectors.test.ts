@@ -90,6 +90,20 @@ describe("pinned DKG V10 golden vectors", () => {
   });
 
   describe("tamper detection", () => {
+    it("breaks the root when one literal character changes", async () => {
+      const base = vectors.roots.find((vector) => vector.name === "public-only");
+      expect(base).toBeDefined();
+      expect(base?.nquads).toContain("Alice");
+      const tampered = base?.nquads.replace("Alice", "Alicf") ?? "";
+      const parsed = parseNQuads(tampered);
+      const skolemized = await skolemizeKnowledgeAssetParts(parsed, [], {
+        allowCanonicalSkolemTerms: true,
+      });
+      expect(computeRoots(skolemized.publicQuads).computedRoot).not.toBe(
+        base?.expected.computedRoot,
+      );
+    });
+
     it("has at least 20 tamper variants", () => {
       const total = vectors.tamper.reduce((sum, group) => sum + group.variants.length, 0);
       expect(total).toBeGreaterThanOrEqual(20);

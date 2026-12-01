@@ -32,6 +32,8 @@ export {
   ChainMismatchError,
   NotFoundOnChainError,
   RpcClient,
+  RPC_SELECTORS,
+  RPC_SELECTOR_SIGNATURES,
   RpcError,
   UnsupportedContractVersionError,
   encodeWord,

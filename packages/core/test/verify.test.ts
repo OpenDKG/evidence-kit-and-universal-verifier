@@ -218,6 +218,60 @@ describe("verify on-chain", () => {
     expect(verdict.author_attested).toBe(false);
   });
 
+  it("fails closed on an RPC HTTP error", async () => {
+    const verdict = await verify({
+      ual: UAL,
+      publicNq: publicVector.nquads,
+      rpcUrl: "https://mock.invalid",
+      fetch: (async () => new Response("boom", { status: 500 })) as typeof fetch,
+    });
+
+    expect(verdict.status).toBe("data_unavailable");
+    expect(verdict.warnings.some((warning) => warning.includes("HTTP 500"))).toBe(true);
+  });
+
+  it("fails closed on a network error", async () => {
+    const verdict = await verify({
+      ual: UAL,
+      publicNq: publicVector.nquads,
+      rpcUrl: "https://mock.invalid",
+      fetch: (async () => {
+        throw new Error("network down");
+      }) as typeof fetch,
+    });
+
+    expect(verdict.status).toBe("data_unavailable");
+    expect(verdict.warnings.some((warning) => warning.includes("network down"))).toBe(true);
+  });
+
+  it("fails closed on invalid JSON", async () => {
+    const verdict = await verify({
+      ual: UAL,
+      publicNq: publicVector.nquads,
+      rpcUrl: "https://mock.invalid",
+      fetch: (async () => new Response("not json", { status: 200 })) as typeof fetch,
+    });
+
+    expect(verdict.status).toBe("data_unavailable");
+    expect(verdict.warnings.some((warning) => warning.includes("invalid JSON"))).toBe(true);
+  });
+
+  it("fails closed on a JSON-RPC error", async () => {
+    const verdict = await verify({
+      ual: UAL,
+      publicNq: publicVector.nquads,
+      rpcUrl: "https://mock.invalid",
+      fetch: (async () => new Response(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        error: { code: -32000, message: "execution reverted" },
+      }), { status: 200 })) as typeof fetch,
+    });
+
+    expect(verdict.status).toBe("data_unavailable");
+    expect(verdict.warnings.some((warning) => warning.includes("execution reverted"))).toBe(true);
+  });
+
   it("resolves an ambiguous legacy-storage UAL to the rootless candidate when only it exists", async () => {
     const legacyKaId = "7";
     const packedKaId = ((BigInt(STORAGE) << 96n) | 7n).toString();

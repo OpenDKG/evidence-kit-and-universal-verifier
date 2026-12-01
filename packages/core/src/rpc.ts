@@ -181,6 +181,14 @@ const SELECTORS = Object.freeze({
   getMerkleRootAuthorByIndex: selector("getMerkleRootAuthorByIndex(uint256,uint256)"),
 });
 
+export const RPC_SELECTORS = SELECTORS;
+export const RPC_SELECTOR_SIGNATURES = Object.freeze({
+  version: "version()",
+  getMerkleLeafCount: "getMerkleLeafCount(uint256)",
+  getMerkleRoots: "getMerkleRoots(uint256)",
+  getMerkleRootAuthorByIndex: "getMerkleRootAuthorByIndex(uint256,uint256)",
+});
+
 function bytesToHex(bytes: Uint8Array): string {
   let out = "";
   for (const byte of bytes) out += byte.toString(16).padStart(2, "0");

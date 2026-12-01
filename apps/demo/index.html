@@ -81,10 +81,16 @@
               <input id="private-roots-file" type="file" accept=".json" />
             </label>
           </div>
-          <label class="field">
-            <span>RPC endpoint</span>
-            <input id="ual-rpc" type="url" placeholder="https://sepolia.base.org" value="https://sepolia.base.org" />
-          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>RPC endpoint</span>
+              <input id="ual-rpc" type="url" placeholder="https://sepolia.base.org" value="https://sepolia.base.org" />
+            </label>
+            <label class="field">
+              <span>State index <small>optional — empty means latest</small></span>
+              <input id="ual-state-index" type="text" inputmode="numeric" placeholder="latest" />
+            </label>
+          </div>
           <p class="hint">
             A UAL alone is not content verification. This mode requires a payload
             and a live RPC check; use the CLI for an offline expected-root check.

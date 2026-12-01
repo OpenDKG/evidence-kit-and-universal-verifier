@@ -1,0 +1,41 @@
+{
+  "source": "OriginTrail/dkg",
+  "tag": "v10.1.3",
+  "commit": "4e3c028abd64dc752a7b2c5dc1d214481d8a375f",
+  "contractVersion": "10.1.0",
+  "contracts": {
+    "base:8453": {
+      "evmChainId": 8453,
+      "dkgKnowledgeAssets": "0x80738050893C3E769560331C8FD63A421b340D46",
+      "knowledgeAssetsLifecycle": "0x38b54901f0ADE112Fd9002024dbdd0DB3D7321B5",
+      "legacyStorageAddresses": [
+        "0x80738050893c3e769560331c8fd63a421b340d46",
+        "0x38b54901f0ade112fd9002024dbdd0db3d7321b5"
+      ]
+    },
+    "base:84532": {
+      "evmChainId": 84532,
+      "dkgKnowledgeAssets": "0x2B2e1bCB7C52A1587264e01F6B53782d791e6FA0",
+      "knowledgeAssetsLifecycle": "0x835F921A0fC8D6365C34A0bB9b37D10C98C1B8c3",
+      "legacyStorageAddresses": [
+        "0x2b2e1bcb7c52a1587264e01f6b53782d791e6fa0",
+        "0x835f921a0fc8d6365c34a0bb9b37d10c98c1b8c3"
+      ]
+    },
+    "gnosis:100": {
+      "evmChainId": 100,
+      "dkgKnowledgeAssets": "0x80738050893C3E769560331C8FD63A421b340D46",
+      "knowledgeAssetsLifecycle": "0x38b54901f0ADE112Fd9002024dbdd0DB3D7321B5",
+      "legacyStorageAddresses": [
+        "0x80738050893c3e769560331c8fd63a421b340d46",
+        "0x38b54901f0ade112fd9002024dbdd0db3d7321b5"
+      ]
+    }
+  },
+  "abiFunctions": [
+    "version()",
+    "getMerkleRoots(uint256)",
+    "getMerkleLeafCount(uint256)",
+    "getMerkleRootAuthorByIndex(uint256,uint256)"
+  ]
+}
