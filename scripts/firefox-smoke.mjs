@@ -25,6 +25,7 @@ const base = process.env.DEMO_URL ?? "http://127.0.0.1:5173/";
 const here = dirname(fileURLToPath(import.meta.url));
 const mediaDir = resolve(here, "../docs/media");
 const payloadPath = resolve(here, "../apps/demo/public/fixtures/labstrail-ka-58.nq");
+const privatePackPath = resolve(here, "../apps/demo/public/fixtures/synthetic-private.pack.zip");
 mkdirSync(mediaDir, { recursive: true });
 
 const browser = await firefox.launch({ headless: true });
@@ -40,6 +41,20 @@ try {
   }
   await page.screenshot({ path: resolve(mediaDir, "demo-firefox.png"), fullPage: true });
   console.log("PASS: Firefox pack mode verified on-chain.");
+
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.locator("#pack-file").setInputFiles(privatePackPath);
+  await page.locator("#pack-rpc").fill("");
+  await page.locator("#verify-pack").click();
+  await page.locator(".verdict.blue").waitFor({ state: "visible", timeout: 30_000 });
+  const privateVerdictText = await page.locator(".verdict").innerText();
+  if (!privateVerdictText.includes("Consistent with the offline pack")) {
+    throw new Error(`Firefox private pack verdict was not offline:\n${privateVerdictText}`);
+  }
+  if (!privateVerdictText.includes("Private roots match the commitment")) {
+    throw new Error(`Firefox private pack did not report inspected private roots:\n${privateVerdictText}`);
+  }
+  console.log("PASS: Firefox private-root pack verified offline.");
 
   await page.goto(base, { waitUntil: "networkidle" });
   await page.locator("#tab-ual").click();

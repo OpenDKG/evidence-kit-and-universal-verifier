@@ -25,7 +25,7 @@
 ### Known limits
 
 - Static deployment and a short-lived RPC session cache are still open Phase 2
-  items; a private-root browser test is also still missing.
+  items.
 - Automated axe-core checks pass with zero serious/critical WCAG 2 A/AA
   violations, but a manual accessibility review is still advisable.
 - C2PA and PDF/file fingerprint tabs (Phase 3) are not implemented.

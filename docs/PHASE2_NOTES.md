@@ -16,9 +16,10 @@
 | UAL + payload mode | **Pass** — real LabsTrail payload verified in Firefox |
 | Mobile layout | **Pass** — 390px viewport has no horizontal overflow |
 | Root history selector | **Pass** — loads roots and lets the user select an index |
+| Private-root pack | **Pass** — synthetic private pack returns `pack_consistent_offline` with the private-root warning |
 | Accessibility audit | **Pass** — axe-core reports 0 serious/critical WCAG 2 A/AA violations on both pages |
 | Static deployment | Not done |
-| Session cache | Not implemented |
+| Session cache | Intentionally omitted — every verdict re-reads the chain, so a cached green cannot go stale |
 
 ## Zero-upload network audit
 
@@ -70,8 +71,15 @@ document has no horizontal overflow.
 runs the WCAG 2 A/AA rules. Both pages report **zero serious or critical
 violations**. This is an automated check, not a full manual audit.
 
+## Why there is no session cache
+
+The handoff suggested a short-lived `sessionStorage` cache for RPC reads. The
+demo deliberately does not cache verdicts: a cached green could survive a chain
+reorganization or a privileged root rewrite. Every verification re-reads
+`DKGKnowledgeAssets`. History reads are explicit button presses, so the user can
+refresh them by pressing **Load root history** again.
+
 ## Open Phase 2 gates
 
-1. Browser test for a private-root payload.
-2. Short-lived session cache for RPC reads.
-3. Deploy the static app.
+1. Deploy the static app using [`DEPLOY.md`](DEPLOY.md).
+2. A manual accessibility review beyond the automated axe-core pass.

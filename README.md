@@ -174,6 +174,7 @@ evidence-kit-and-universal-verifier/
     PROTOCOL_NOTES.md
     TRUST_MODEL.md
     PHASE2_NOTES.md
+    DEPLOY.md
   spikes/             # Phase 0 browser bundling spike
   .github/workflows/  # CI and manual live chain check
 ```
