@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Independent, zero-upload verification of DKG V10 Knowledge Assets. Drop a pack.zip or verify a UAL and payload."
+    />
+    <title>Evidence Kit & Universal Verifier</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Evidence Kit <em>& Universal Verifier</em></span>
+      </a>
+      <span class="tag">DKG V10 · independent open source</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Zero-node verification</p>
+        <h1>Check the proof,<br />not the claim.</h1>
+        <p class="lede">
+          Drop a DKG V10 evidence pack, or paste a UAL with its public payload.
+          The page recomputes the Merkle commitment and compares it with the
+          pinned on-chain contract. <strong>Zero file bytes are uploaded.</strong>
+        </p>
+        <div class="trust-row">
+          <span><i class="dot"></i> Client-side only</span>
+          <span><i class="dot"></i> No account</span>
+          <span><i class="dot"></i> Fail closed</span>
+        </div>
+      </section>
+
+      <section class="verifier" aria-label="Verifier">
+        <div class="tabs" role="tablist" aria-label="Verification mode">
+          <button id="tab-pack" class="tab active" role="tab" aria-selected="true" aria-controls="panel-pack">Evidence pack</button>
+          <button id="tab-ual" class="tab" role="tab" aria-selected="false" aria-controls="panel-ual">UAL + payload</button>
+        </div>
+
+        <div id="panel-pack" class="panel" role="tabpanel" aria-labelledby="tab-pack">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop or choose a pack.zip">
+            <span class="drop-icon" aria-hidden="true">⇩</span>
+            <strong>Drop <code>pack.zip</code> here</strong>
+            <span class="muted">or choose a file from your device</span>
+            <input id="pack-file" type="file" accept=".zip,application/zip" hidden />
+          </div>
+
+          <div id="pack-summary" class="pack-summary hidden" aria-live="polite"></div>
+
+          <label class="field">
+            <span>RPC endpoint <small>optional — leave empty for an offline check</small></span>
+            <input id="pack-rpc" type="url" placeholder="https://sepolia.base.org" value="https://sepolia.base.org" />
+          </label>
+          <p class="hint">
+            With an RPC, a matching pack is <strong class="green-text">verified on-chain</strong>.
+            Without one, it can only be <strong class="blue-text">consistent with the unsigned manifest</strong>.
+          </p>
+
+          <div class="actions">
+            <button id="verify-pack" class="btn primary" disabled>Verify pack</button>
+            <button id="load-sample" class="btn ghost">Load sample pack</button>
+          </div>
+        </div>
+
+        <div id="panel-ual" class="panel hidden" role="tabpanel" aria-labelledby="tab-ual">
+          <label class="field">
+            <span>UAL</span>
+            <input id="ual" type="text" spellcheck="false" placeholder="did:dkg:base:84532/0x.../1" />
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>Public payload <small>N-Quads</small></span>
+              <input id="payload-file" type="file" accept=".nq,.nt,.txt" />
+            </label>
+            <label class="field">
+              <span>Private roots <small>optional JSON</small></span>
+              <input id="private-roots-file" type="file" accept=".json" />
+            </label>
+          </div>
+          <label class="field">
+            <span>RPC endpoint</span>
+            <input id="ual-rpc" type="url" placeholder="https://sepolia.base.org" value="https://sepolia.base.org" />
+          </label>
+          <p class="hint">
+            A UAL alone is not content verification. This mode requires a payload
+            and a live RPC check; use the CLI for an offline expected-root check.
+          </p>
+          <div class="actions">
+            <button id="verify-ual" class="btn primary">Verify on-chain</button>
+          </div>
+        </div>
+
+        <div id="message" class="message hidden" role="status"></div>
+      </section>
+
+      <section id="result" class="result hidden" aria-live="polite"></section>
+
+      <section class="boundaries" aria-label="Trust boundaries">
+        <article>
+          <h2>Green means one thing</h2>
+          <p>The payload, plus any supplied private sub-roots, hashes to the Merkle root that the pinned <code>DKGKnowledgeAssets</code> contract reports at the selected state index.</p>
+        </article>
+        <article>
+          <h2>It is not a truth oracle</h2>
+          <p>Integrity and provenance after anchoring are not factual truth, publisher honesty, or proof that historical roots were never rewritten by a privileged call.</p>
+        </article>
+        <article>
+          <h2>Offline is not green</h2>
+          <p><code>manifest.json</code> is unsigned. Offline packs return <span class="blue-text">pack_consistent_offline</span>, never <code>verified_on_chain</code>.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span>Apache-2.0 · OpenDKG</span>
+      <a href="https://github.com/OpenDKG/evidence-kit-and-universal-verifier">Source</a>
+      <span class="muted">Not an official OriginTrail, Umanitek, or C2PA product.</span>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

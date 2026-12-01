@@ -1,0 +1,39 @@
+{
+  "name": "@opendkg/verify-proof",
+  "version": "0.1.0",
+  "description": "Embeddable <verify-proof> Web Component for DKG V10 Knowledge Assets.",
+  "type": "module",
+  "main": "./dist/verify-proof.js",
+  "module": "./dist/verify-proof.js",
+  "exports": {
+    ".": {
+      "import": "./dist/verify-proof.js",
+      "default": "./dist/verify-proof.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@opendkg/evidence-core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "4.0.18"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OpenDKG/evidence-kit-and-universal-verifier.git",
+    "directory": "packages/verify-proof"
+  }
+}

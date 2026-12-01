@@ -1,0 +1,28 @@
+{
+  "name": "evidence-kit-and-universal-verifier",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent, zero-node verification of DKG V10 Knowledge Assets.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev:demo": "pnpm --filter @opendkg/evidence-demo dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "golden:generate": "pnpm --filter @opendkg/evidence-core golden:generate",
+    "phase0:spike": "pnpm --filter @opendkg/evidence-core phase0:spike",
+    "sample:pack": "pnpm --filter @opendkg/evidence-core exec node scripts/make-sample-pack.mjs",
+    "real:kas": "pnpm --filter @opendkg/evidence-core exec node scripts/reproduce-real-kas.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "4.0.18"
+  }
+}

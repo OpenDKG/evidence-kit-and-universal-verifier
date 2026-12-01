@@ -1,0 +1,421 @@
+{
+  "pinned": {
+    "repository": "https://github.com/OriginTrail/dkg",
+    "tag": "v10.1.3",
+    "commit": "4e3c028abd64dc752a7b2c5dc1d214481d8a375f",
+    "package": "@origintrail-official/dkg-core@10.1.3"
+  },
+  "leaves": [
+    {
+      "name": "simple-literal",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"hello\"",
+      "content": "<http://example.org/s> <http://example.org/p> \"hello\" .",
+      "leaf": "0x772ec492da25006d18d4d8a22da2e2a4200b3cc2c39b9e5cdf97950edb0c35af"
+    },
+    {
+      "name": "xsd-integer",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"42\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+      "content": "<http://example.org/s> <http://example.org/p> \"42\"^^<http://www.w3.org/2001/XMLSchema#integer> .",
+      "leaf": "0x0164428f5ad160e927e09f964a1f36580687eb369cb04bb7a81e178341877128"
+    },
+    {
+      "name": "xsd-decimal",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"42.0\"^^<http://www.w3.org/2001/XMLSchema#decimal>",
+      "content": "<http://example.org/s> <http://example.org/p> \"42\"^^<http://www.w3.org/2001/XMLSchema#decimal> .",
+      "leaf": "0x67b6982995cc129b6ed602f41f129df581d010336f83d69ab13f347cb17e1e73"
+    },
+    {
+      "name": "xsd-boolean",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+      "content": "<http://example.org/s> <http://example.org/p> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+      "leaf": "0xb01a0ad25bd3cf4b08ede1fe080497d40bdd18df8846d0acab13b15cfaec654b"
+    },
+    {
+      "name": "xsd-double",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"1.5E3\"^^<http://www.w3.org/2001/XMLSchema#double>",
+      "content": "<http://example.org/s> <http://example.org/p> \"1500\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+      "leaf": "0x7f6eec26f91fea01c1872815ec6f5dd211605124cd3ccdc621fb7565a73836c4"
+    },
+    {
+      "name": "xsd-dateTime",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"2026-12-01T00:00:00Z\"^^<http://www.w3.org/2001/XMLSchema#dateTime>",
+      "content": "<http://example.org/s> <http://example.org/p> \"2026-12-01T00:00:00Z\"^^<http://www.w3.org/2001/XMLSchema#dateTime> .",
+      "leaf": "0x5948436967c9b5c7969b9768fb8d9146f264d3bb79dabb7f60d2ac12109899d0"
+    },
+    {
+      "name": "xsd-duration",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"P1DT2H\"^^<http://www.w3.org/2001/XMLSchema#duration>",
+      "content": "<http://example.org/s> <http://example.org/p> \"P1DT2H\"^^<http://www.w3.org/2001/XMLSchema#duration> .",
+      "leaf": "0x96e418323719fc9ab3174bc68e9f08b8691b15cd378141f9bf5d64eb66982b90"
+    },
+    {
+      "name": "language-tag",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"hello\"@en-US",
+      "content": "<http://example.org/s> <http://example.org/p> \"hello\"@en-us .",
+      "leaf": "0x8f7714a9004047e7e0efb7d37dcbfe5012bb57decc48e5b11de641300701f8eb"
+    },
+    {
+      "name": "xsd-string-elided",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"hello\"^^<http://www.w3.org/2001/XMLSchema#string>",
+      "content": "<http://example.org/s> <http://example.org/p> \"hello\" .",
+      "leaf": "0x772ec492da25006d18d4d8a22da2e2a4200b3cc2c39b9e5cdf97950edb0c35af"
+    },
+    {
+      "name": "ill-typed-integer",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "\"not-a-number\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+      "content": "<http://example.org/s> <http://example.org/p> \"not-a-number\"^^<http://www.w3.org/2001/XMLSchema#integer> .",
+      "leaf": "0xfc67dd80597cb95a027d92c893f82cfd547552fe561245b1b99abc04a5b45a2b"
+    },
+    {
+      "name": "iri-object",
+      "subject": "http://example.org/s",
+      "predicate": "http://example.org/p",
+      "object": "http://example.org/o",
+      "content": "<http://example.org/s> <http://example.org/p> <http://example.org/o> .",
+      "leaf": "0x5333219761362101137581dffec363060fa373fca6f49e097dec3749e67cacd7"
+    }
+  ],
+  "roots": [
+    {
+      "name": "single-triple",
+      "nquads": "<http://example.org/s> <http://example.org/p> \"hello\" .\n",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0xce640bc47e5d6393d8ab83def37b34257e45b178ba6ba75d54dc7b10c6acc1c5",
+        "publicRoot": "0x772ec492da25006d18d4d8a22da2e2a4200b3cc2c39b9e5cdf97950edb0c35af",
+        "publicOnlyRoot": "0xce640bc47e5d6393d8ab83def37b34257e45b178ba6ba75d54dc7b10c6acc1c5",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 1
+      }
+    },
+    {
+      "name": "single-leaf-odd",
+      "nquads": "<http://example.org/s> <http://example.org/p> \"only\" .\n",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0x44d05c08e67beb407d46fc9ea673c3e9634c627662f2bae53e220edc0e4da1ef",
+        "publicRoot": "0x83728764399d72ab13ec914ebad5ebb282e0d9f103e5fb01c19de47d190c9b56",
+        "publicOnlyRoot": "0x44d05c08e67beb407d46fc9ea673c3e9634c627662f2bae53e220edc0e4da1ef",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 1
+      }
+    },
+    {
+      "name": "empty-public",
+      "nquads": "",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0x157dc27ef48c6760749c290a4126fc49f046fd042b582a8ecea011dae6aa2415",
+        "publicRoot": "0x3d3ea4edfcd183d6e07f155b8c412c1c7ec06daf481be2997f0dec36eeb4ecad",
+        "publicOnlyRoot": "0x157dc27ef48c6760749c290a4126fc49f046fd042b582a8ecea011dae6aa2415",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 0
+      }
+    },
+    {
+      "name": "odd-42-with-duplicates",
+      "nquads": "<http://example.org/item/0> <http://example.org/value> \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/1> <http://example.org/value> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/2> <http://example.org/value> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/3> <http://example.org/value> \"3\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/4> <http://example.org/value> \"4\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/5> <http://example.org/value> \"5\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/6> <http://example.org/value> \"6\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/7> <http://example.org/value> \"7\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/8> <http://example.org/value> \"8\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/9> <http://example.org/value> \"9\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/10> <http://example.org/value> \"10\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/11> <http://example.org/value> \"11\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/12> <http://example.org/value> \"12\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/13> <http://example.org/value> \"13\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/14> <http://example.org/value> \"14\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/15> <http://example.org/value> \"15\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/16> <http://example.org/value> \"16\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/17> <http://example.org/value> \"17\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/18> <http://example.org/value> \"18\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/19> <http://example.org/value> \"19\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/20> <http://example.org/value> \"20\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/21> <http://example.org/value> \"21\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/22> <http://example.org/value> \"22\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/23> <http://example.org/value> \"23\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/24> <http://example.org/value> \"24\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/25> <http://example.org/value> \"25\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/26> <http://example.org/value> \"26\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/27> <http://example.org/value> \"27\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/28> <http://example.org/value> \"28\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/29> <http://example.org/value> \"29\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/30> <http://example.org/value> \"30\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/31> <http://example.org/value> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/32> <http://example.org/value> \"32\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/33> <http://example.org/value> \"33\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/34> <http://example.org/value> \"34\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/35> <http://example.org/value> \"35\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/36> <http://example.org/value> \"36\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/37> <http://example.org/value> \"37\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/38> <http://example.org/value> \"38\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/39> <http://example.org/value> \"39\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/40> <http://example.org/value> \"40\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/41> <http://example.org/value> \"41\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/0> <http://example.org/value> \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/1> <http://example.org/value> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/item/2> <http://example.org/value> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0x97a08706e9a5c0631adfe446854ee864d3067fde800fa5882b9f4e3129585ce6",
+        "publicRoot": "0x92605fbc202024aa787d2f44205a8f21ba84c5e009d0066528d8fdaea36eddcb",
+        "publicOnlyRoot": "0x97a08706e9a5c0631adfe446854ee864d3067fde800fa5882b9f4e3129585ce6",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 42
+      }
+    },
+    {
+      "name": "public-only",
+      "nquads": "<http://example.org/alice> <http://example.org/name> \"Alice\" .\n<http://example.org/alice> <http://example.org/age> \"34\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/alice> <http://example.org/knows> <http://example.org/bob> .\n",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0x0a7d0480b2974eb3bfe6ebe5db0a4eaf96ba8e36604d6fd4f05cb8c4001d8fba",
+        "publicRoot": "0xcc9d2f288008c653ff6eef9b0e5a3b5741a8a3ef346c5db577ce57bfaafa7469",
+        "publicOnlyRoot": "0x0a7d0480b2974eb3bfe6ebe5db0a4eaf96ba8e36604d6fd4f05cb8c4001d8fba",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 3
+      }
+    },
+    {
+      "name": "public-plus-private-disclosed",
+      "nquads": "<http://example.org/alice> <http://example.org/name> \"Alice\" .\n<http://example.org/alice> <http://example.org/age> \"34\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/alice> <http://example.org/knows> <http://example.org/bob> .\n",
+      "privateRoots": [
+        "0x3bb836cfb98deb465fbc93e36da783b754fca2e3dbb26719ea81304384abeb96"
+      ],
+      "expected": {
+        "computedRoot": "0x26a5035a3458a50e87d28e8edc976d115f1dbaecb3c3d20d09687e14ea01b1f1",
+        "publicRoot": "0xcc9d2f288008c653ff6eef9b0e5a3b5741a8a3ef346c5db577ce57bfaafa7469",
+        "publicOnlyRoot": "0x0a7d0480b2974eb3bfe6ebe5db0a4eaf96ba8e36604d6fd4f05cb8c4001d8fba",
+        "privateDataHash": "0x3bb836cfb98deb465fbc93e36da783b754fca2e3dbb26719ea81304384abeb96",
+        "leafCount": 3
+      }
+    },
+    {
+      "name": "public-plus-private-withheld",
+      "nquads": "<http://example.org/alice> <http://example.org/name> \"Alice\" .\n<http://example.org/alice> <http://example.org/age> \"34\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://example.org/alice> <http://example.org/knows> <http://example.org/bob> .\n",
+      "privateRoots": [],
+      "expected": {
+        "computedRoot": "0x0a7d0480b2974eb3bfe6ebe5db0a4eaf96ba8e36604d6fd4f05cb8c4001d8fba",
+        "publicRoot": "0xcc9d2f288008c653ff6eef9b0e5a3b5741a8a3ef346c5db577ce57bfaafa7469",
+        "publicOnlyRoot": "0x0a7d0480b2974eb3bfe6ebe5db0a4eaf96ba8e36604d6fd4f05cb8c4001d8fba",
+        "privateDataHash": "0xdfba2a3576c2aa2d73ecd8c55d1c27cfb15691ca9d3237b86434a06592f160ee",
+        "leafCount": 3
+      }
+    },
+    {
+      "name": "private-only",
+      "nquads": "",
+      "privateRoots": [
+        "0x3bb836cfb98deb465fbc93e36da783b754fca2e3dbb26719ea81304384abeb96"
+      ],
+      "expected": {
+        "computedRoot": "0x817d528da3257c5a5d7ee730d84deeae8708e6dd78609878d91cdda2b49ce459",
+        "publicRoot": "0x3d3ea4edfcd183d6e07f155b8c412c1c7ec06daf481be2997f0dec36eeb4ecad",
+        "publicOnlyRoot": "0x157dc27ef48c6760749c290a4126fc49f046fd042b582a8ecea011dae6aa2415",
+        "privateDataHash": "0x3bb836cfb98deb465fbc93e36da783b754fca2e3dbb26719ea81304384abeb96",
+        "leafCount": 0
+      }
+    }
+  ],
+  "skolemization": [
+    {
+      "name": "blank-nodes-public",
+      "publicNquads": "_:a <http://example.org/p> _:b .\n_:b <http://example.org/p> \"x\" .\n<http://example.org/s> <http://example.org/p> _:a .\n_:a <http://example.org/q> <http://example.org/o> .\n",
+      "privateNquads": "",
+      "expectedPublicNquads": "<http://example.org/s> <http://example.org/p> <urn:dkg:ka-skolem:c14n1> .\n<urn:dkg:ka-skolem:c14n0> <http://example.org/p> \"x\" .\n<urn:dkg:ka-skolem:c14n1> <http://example.org/p> <urn:dkg:ka-skolem:c14n0> .\n<urn:dkg:ka-skolem:c14n1> <http://example.org/q> <http://example.org/o> .\n",
+      "expectedPrivateNquads": "",
+      "publicRoot": "0xeadca5725c931decd53bf0e1d3fdc63cb3a47622bf9606adab80648faecb61ab",
+      "privateRoot": null
+    },
+    {
+      "name": "blank-nodes-shared-private",
+      "publicNquads": "_:shared <http://example.org/p> \"public\" .\n<http://example.org/s> <http://example.org/p> _:shared .\n",
+      "privateNquads": "_:shared <http://example.org/p> \"private\" .\n_:privateOnly <http://example.org/p> \"secret\" .\n",
+      "expectedPublicNquads": "<http://example.org/s> <http://example.org/p> <urn:dkg:ka-skolem:c14n0> .\n<urn:dkg:ka-skolem:c14n0> <http://example.org/p> \"public\" .\n",
+      "expectedPrivateNquads": "<urn:dkg:ka-skolem:c14n0> <http://example.org/p> \"private\" .\n<urn:dkg:ka-skolem:private:c14n0> <http://example.org/p> \"secret\" .\n",
+      "publicRoot": "0x0f5616fe35e1d1c4a783b599b67e16de7380ad387ab6551d6afebed1d1691dfd",
+      "privateRoot": "0x53414a4cb1c1c64fd2e6ba165fc88cbeb83230d2f79bceda613d6aeea3083e61"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "reorder-duplicate-and-graph",
+      "baseNquads": "<http://example.org/e> <http://example.org/p> \"five\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/a> <http://example.org/p> \"one\" .\n",
+      "variants": [
+        {
+          "name": "original",
+          "nquads": "<http://example.org/e> <http://example.org/p> \"five\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/a> <http://example.org/p> \"one\" .\n"
+        },
+        {
+          "name": "reordered",
+          "nquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/e> <http://example.org/p> \"five\" .\n"
+        },
+        {
+          "name": "duplicated",
+          "nquads": "<http://example.org/e> <http://example.org/p> \"five\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/e> <http://example.org/p> \"five\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/e> <http://example.org/p> \"five\" .\n"
+        },
+        {
+          "name": "graph-only",
+          "nquads": "<http://example.org/e> <http://example.org/p> \"five\" <http://example.org/g> .\n<http://example.org/d> <http://example.org/p> \"four\" <http://example.org/g> .\n<http://example.org/c> <http://example.org/p> \"three\" <http://example.org/g> .\n<http://example.org/b> <http://example.org/p> \"two\" <http://example.org/g> .\n<http://example.org/a> <http://example.org/p> \"one\" <http://example.org/g> .\n"
+        },
+        {
+          "name": "different-graph",
+          "nquads": "<http://example.org/e> <http://example.org/p> \"five\" <http://example.org/other> .\n<http://example.org/d> <http://example.org/p> \"four\" <http://example.org/other> .\n<http://example.org/c> <http://example.org/p> \"three\" <http://example.org/other> .\n<http://example.org/b> <http://example.org/p> \"two\" <http://example.org/other> .\n<http://example.org/a> <http://example.org/p> \"one\" <http://example.org/other> .\n"
+        }
+      ],
+      "expectedRoot": "0x37679d7b0258820e8393b220a4863e060e24c498a08fca5c1d14862f06cc3453"
+    }
+  ],
+  "tamper": [
+    {
+      "name": "edit-literal",
+      "baseNquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n",
+      "variants": [
+        {
+          "name": "edited",
+          "nquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two-tampered\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n"
+        }
+      ],
+      "expectedRoot": "0x29c3ef0c47bd66ef547c137f9df6973e69e2d9d37c8ef61bbfb6927cfe4701fe"
+    },
+    {
+      "name": "delete-triple",
+      "baseNquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n",
+      "variants": [
+        {
+          "name": "deleted",
+          "nquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n"
+        }
+      ],
+      "expectedRoot": "0x29c3ef0c47bd66ef547c137f9df6973e69e2d9d37c8ef61bbfb6927cfe4701fe"
+    },
+    {
+      "name": "add-triple",
+      "baseNquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n",
+      "variants": [
+        {
+          "name": "added",
+          "nquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n<http://example.org/e> <http://example.org/p> \"five\" .\n"
+        }
+      ],
+      "expectedRoot": "0x29c3ef0c47bd66ef547c137f9df6973e69e2d9d37c8ef61bbfb6927cfe4701fe"
+    },
+    {
+      "name": "tamper-private-root",
+      "baseNquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n",
+      "basePrivateRoots": [
+        {
+          "0": 59,
+          "1": 184,
+          "2": 54,
+          "3": 207,
+          "4": 185,
+          "5": 141,
+          "6": 235,
+          "7": 70,
+          "8": 95,
+          "9": 188,
+          "10": 147,
+          "11": 227,
+          "12": 109,
+          "13": 167,
+          "14": 131,
+          "15": 183,
+          "16": 84,
+          "17": 252,
+          "18": 162,
+          "19": 227,
+          "20": 219,
+          "21": 178,
+          "22": 103,
+          "23": 25,
+          "24": 234,
+          "25": 129,
+          "26": 48,
+          "27": 67,
+          "28": 132,
+          "29": 171,
+          "30": 235,
+          "31": 150
+        }
+      ],
+      "variants": [
+        {
+          "name": "changed-private-root",
+          "nquads": "<http://example.org/a> <http://example.org/p> \"one\" .\n<http://example.org/b> <http://example.org/p> \"two\" .\n<http://example.org/c> <http://example.org/p> \"three\" .\n<http://example.org/d> <http://example.org/p> \"four\" .\n",
+          "privateRoots": [
+            "0x1f1c8ca6f1da679b33252c0030acd0ee9d1e2b45874a1f654e503371946b5ad7"
+          ]
+        }
+      ],
+      "expectedRoot": "0x4a5a0a0660a1a471a7dabb20a17489cdb7172eee87f0f9c27c1b5017ecfb84d1"
+    },
+    {
+      "name": "tamper-matrix",
+      "baseNquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n",
+      "variants": [
+        {
+          "name": "edit-0",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"tampered-0\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "edit-1",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"tampered-1\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "edit-2",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"tampered-2\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "edit-3",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"tampered-3\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "edit-4",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"tampered-4\" .\n"
+        },
+        {
+          "name": "delete-0",
+          "nquads": "<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "delete-1",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "delete-2",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "delete-3",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "delete-4",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n"
+        },
+        {
+          "name": "add-0",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n<http://example.org/extra/0> <http://example.org/p> \"extra-0\" .\n"
+        },
+        {
+          "name": "add-1",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n<http://example.org/extra/1> <http://example.org/p> \"extra-1\" .\n"
+        },
+        {
+          "name": "add-2",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n<http://example.org/extra/2> <http://example.org/p> \"extra-2\" .\n"
+        },
+        {
+          "name": "add-3",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n<http://example.org/extra/3> <http://example.org/p> \"extra-3\" .\n"
+        },
+        {
+          "name": "add-4",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n<http://example.org/extra/4> <http://example.org/p> \"extra-4\" .\n"
+        },
+        {
+          "name": "change-object-0",
+          "nquads": "<http://example.org/m0> <http://example.org/p> <http://example.org/changed/0> .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "change-object-1",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> <http://example.org/changed/1> .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "change-object-2",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> <http://example.org/changed/2> .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "change-object-3",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> <http://example.org/changed/3> .\n<http://example.org/m4> <http://example.org/p> \"four\" .\n"
+        },
+        {
+          "name": "change-object-4",
+          "nquads": "<http://example.org/m0> <http://example.org/p> \"zero\" .\n<http://example.org/m1> <http://example.org/p> \"one\" .\n<http://example.org/m2> <http://example.org/p> \"two\" .\n<http://example.org/m3> <http://example.org/p> \"three\" .\n<http://example.org/m4> <http://example.org/p> <http://example.org/changed/4> .\n"
+        }
+      ],
+      "expectedRoot": "0x46619ce00746770d6dd1bba180a25be1a697447ec2fb364d535bb7ba8e36e9e9"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>&lt;verify-proof&gt; component test</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 40px 20px;
+        background: #f6f8fb;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      main { max-width: 720px; margin: 0 auto; }
+      h1 { font-size: 1.2rem; letter-spacing: -0.02em; }
+      p { color: #5d6d7c; font-size: 14px; }
+      verify-proof { margin-top: 20px; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>&lt;verify-proof&gt; component test</h1>
+      <p>This page imports the built Web Component and loads the real LabsTrail sample pack.</p>
+      <verify-proof
+        pack-url="./fixtures/labstrail-ka-58.pack.zip"
+        rpc="https://sepolia.base.org"
+      ></verify-proof>
+      <p><a href="./">Back to the full demo</a></p>
+    </main>
+    <script type="module" src="/src/component.ts"></script>
+  </body>
+</html>
