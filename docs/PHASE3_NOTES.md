@@ -52,10 +52,35 @@ was true before anchoring.
 
 There is no reverse lookup: the UAL and payload must be supplied explicitly.
 
+### C2PA viewer
+
+The demo has a **C2PA** tab that lazy-loads `@contentauth/c2pa-web@0.17.2` and its
+WASM binary. It never enters the main demo bundle or `<verify-proof>`.
+
+The viewer reports:
+
+- whether a manifest is present;
+- the validation state (`Valid`, `Trusted`, `Invalid`);
+- signer common name / issuer, algorithm, certificate serial;
+- manifest title, format, claim generator, ingredient and action counts;
+- `c2pa.actions` entries, including AI digital-source types;
+- validation statuses with explanations;
+- the raw manifest store.
+
+Trust evaluation is intentionally disabled (`verifyTrust: false`). The UI says
+*signature valid; trust list not configured*, and discloses that C2PA validation
+may trigger OCSP/CRL network requests.
+
+The smoke test uses `https://reconize.me/corpus/files/untrusted-photo.jpg` (a
+public C2PA corpus file signed by a certificate that is not on the C2PA trust
+list) and confirms the viewer reports `Valid` with the trust-list warning.
+
+![C2PA viewer](media/demo-c2pa.png)
+
 ## Not implemented yet
 
-- C2PA Content Credentials viewer (`@contentauth/c2pa-web`), trust-list status,
-  and OCSP/CRL disclosure.
+- Configuring a C2PA trust list and reporting an explicit trusted/untrusted
+  signer decision.
 - Searching a KA fetched from a DKG node; the current input is an explicit
   payload or pack.
 - Any blockchain indexing or "drop a PDF and find its UAL" flow.

@@ -22,6 +22,7 @@
     "verify:live": "pnpm --filter @opendkg/evidence-core exec node scripts/verify-live-kas.mjs",
     "smoke:firefox": "node scripts/firefox-smoke.mjs",
     "smoke:a11y": "node scripts/a11y-smoke.mjs",
+    "smoke:c2pa": "node scripts/c2pa-smoke.mjs",
     "pack:check": "node scripts/check-pack-contents.mjs"
   },
   "devDependencies": {

@@ -22,8 +22,9 @@
   zero-upload network evidence, automated CLI/component parity, and
   `<verify-proof>` under 35 KB gzip.
 - Phase 3 start: local SHA-256 file fingerprints, digest literal search in
-  verified KA payloads, the `dkg-verify fingerprint` CLI command, and a
-  **File fingerprint** tab in the demo.
+  verified KA payloads, the `dkg-verify fingerprint` CLI command, a
+  **File fingerprint** tab in the demo, and a lazy-loaded **C2PA** viewer with
+  signature/signer/action reporting and the trust-list warning.
 
 ### Known limits
 

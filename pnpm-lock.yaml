@@ -26,6 +26,9 @@ importers:
 
   apps/demo:
     dependencies:
+      '@contentauth/c2pa-web':
+        specifier: 0.17.2
+        version: 0.17.2
       '@opendkg/evidence-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -122,6 +125,18 @@ packages:
 
   '@chainsafe/netmask@2.0.0':
     resolution: {integrity: sha512-I3Z+6SWUoaljh3TBzCnCxjlUyN8tA+NAk5L6m9IxvCf1BENQTePzPMis97CoN/iMW1St3WN+AWCCRp+TTBRiDg==}
+
+  '@contentauth/c2pa-types@0.8.0':
+    resolution: {integrity: sha512-JGqhFynV2fcz1HnbkhDciZ+4N2Ul4w5cnPMOJ5OXlrQ5frGrQTXhrIZCop9FbjaA2OB5k9Q6vVLxVrEiYMhcsw==}
+
+  '@contentauth/c2pa-utilities@0.5.2':
+    resolution: {integrity: sha512-ioNqRyL2IbSfNOYUz9Rh9uBUWQLcBKK9ItENlVSmQMg1YGDSh4CK06gZlaqNfpvtusebUdt2AQQiP5/RYWjEiw==}
+
+  '@contentauth/c2pa-wasm@0.15.2':
+    resolution: {integrity: sha512-AhZrMlXzrBQgqhVn9URlCDFk+ZzO2Wg1v8K9KAhYb7cFxDv/beXZZXaMaNDsHWwYLShNtOG+Hf4ltABZ98ElVw==}
+
+  '@contentauth/c2pa-web@0.17.2':
+    resolution: {integrity: sha512-VvUYHpwZhf7iBb//QLqUcTKnqIOU20M/uUuKBpYzfWB/vWlFNfuGHGJ4cmHlXN+s/ZZOO6DHSJYZeD5PuTC+5g==}
 
   '@dnsquery/dns-packet@6.1.1':
     resolution: {integrity: sha512-WXTuFvL3G+74SchFAtz3FgIYVOe196ycvGsMgvSH/8Goptb1qpIQtIuM4SOK9G9lhMWYpHxnXyy544ZhluFOew==}
@@ -1035,6 +1050,9 @@ packages:
   hashlru@2.3.0:
     resolution: {integrity: sha512-0cMsjjIC8I+D3M44pOQdsy0OHXGLVz6Z0beRuufhKa0KfaD2wGwAev6jILzXsd3/vpnNQJmWyZtIILqM1N+n5A==}
 
+  highgain@0.1.0:
+    resolution: {integrity: sha512-Vw/g2upw4MYLZ9e95k79+idMoPFEKvTQVTce9LCDfI+T6AiG+SdiR4WDKszB1grQy0O+uhxd6cqbdi3VhECdbA==}
+
   interface-datastore@10.0.1:
     resolution: {integrity: sha512-DYMj/Og5Cz1Qwkx6/x5KRvR8SYEX7rVAv3KKCm2NzTwWSfpNAC4PahjcYbHyoZBP6zPWrhQv5n5wE+vaDdgSAg==}
 
@@ -1437,6 +1455,10 @@ packages:
     resolution: {integrity: sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A==}
     hasBin: true
 
+  ts-deepmerge@8.0.0:
+    resolution: {integrity: sha512-133O+10nJmVI8w5xeVZPEv5PIrv7iaUae07wv1aH8XJH95Ur6YIhWAPhPyP1YPlbPS9fCVcNIZTu7m8urRVF0A==}
+    engines: {node: '>=14.13.1'}
+
   ts-interface-checker@0.1.13:
     resolution: {integrity: sha512-Y/arvbn+rrz3JCKl9C4kVNfTfSm2/mEp5FSz5EsZSANGPSlQrpRI5M4PKF+mJnE52jOO90PnPSc3Ur3bTQw0gA==}
 
@@ -1651,6 +1673,22 @@ snapshots:
   '@chainsafe/netmask@2.0.0':
     dependencies:
       '@chainsafe/is-ip': 2.1.0
+
+  '@contentauth/c2pa-types@0.8.0': {}
+
+  '@contentauth/c2pa-utilities@0.5.2':
+    dependencies:
+      '@contentauth/c2pa-types': 0.8.0
+      ts-deepmerge: 8.0.0
+
+  '@contentauth/c2pa-wasm@0.15.2': {}
+
+  '@contentauth/c2pa-web@0.17.2':
+    dependencies:
+      '@contentauth/c2pa-types': 0.8.0
+      '@contentauth/c2pa-utilities': 0.5.2
+      '@contentauth/c2pa-wasm': 0.15.2
+      highgain: 0.1.0
 
   '@dnsquery/dns-packet@6.1.1':
     dependencies:
@@ -2614,6 +2652,8 @@ snapshots:
 
   hashlru@2.3.0: {}
 
+  highgain@0.1.0: {}
+
   interface-datastore@10.0.1:
     dependencies:
       abort-error: 1.0.2
@@ -3028,6 +3068,8 @@ snapshots:
   tinyrainbow@3.2.0: {}
 
   tree-kill@1.2.2: {}
+
+  ts-deepmerge@8.0.0: {}
 
   ts-interface-checker@0.1.13: {}
 

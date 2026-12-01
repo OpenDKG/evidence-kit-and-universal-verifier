@@ -40,6 +40,7 @@
           <button id="tab-pack" class="tab active" role="tab" aria-selected="true" aria-controls="panel-pack">Evidence pack</button>
           <button id="tab-ual" class="tab" role="tab" aria-selected="false" aria-controls="panel-ual">UAL + payload</button>
           <button id="tab-fingerprint" class="tab" role="tab" aria-selected="false" aria-controls="panel-fingerprint">File fingerprint</button>
+          <button id="tab-c2pa" class="tab" role="tab" aria-selected="false" aria-controls="panel-c2pa">C2PA</button>
         </div>
 
         <div id="panel-pack" class="panel" role="tabpanel" aria-labelledby="tab-pack">
@@ -144,6 +145,22 @@
           </p>
           <div class="actions">
             <button id="run-fingerprint" class="btn primary">Hash file and search KA</button>
+          </div>
+        </div>
+
+        <div id="panel-c2pa" class="panel hidden" role="tabpanel" aria-labelledby="tab-c2pa">
+          <label class="field">
+            <span>File with C2PA metadata</span>
+            <input id="c2pa-file" type="file" />
+          </label>
+          <p class="hint">
+            The file is read locally. C2PA verification may trigger OCSP/CRL
+            network requests. This viewer does not configure a trust list, so a
+            valid signature is not a statement that the signer is trusted.
+          </p>
+          <div class="actions">
+            <button id="run-c2pa" class="btn primary">Inspect C2PA</button>
+            <button id="load-c2pa-sample" class="btn ghost">Use public C2PA sample</button>
           </div>
         </div>
 

@@ -37,3 +37,12 @@ The canonical hashing and Merkle primitives are imported directly from
 - Source: https://github.com/101arrowz/fflate
 - License: MIT
 - Used for ZIP decompression in the pack reader.
+
+## @contentauth/c2pa-web
+
+- Source: https://github.com/contentauth/c2pa-js
+- License: MIT
+- Used only by the demo's lazy-loaded C2PA tab. It is not part of
+  `@opendkg/evidence-core` or `<verify-proof>`. The SDK ships a WASM binary that
+  is served as a separate asset.
+

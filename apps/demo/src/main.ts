@@ -13,6 +13,7 @@ import {
   verify,
 } from "@opendkg/evidence-core";
 import type { PackContents, VerdictV1, VerdictStatus } from "@opendkg/evidence-core";
+import type { C2paInspection } from "./c2pa.js";
 import "./style.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -24,9 +25,11 @@ const $ = <T extends HTMLElement>(id: string): T => {
 const tabPack = $<HTMLButtonElement>("tab-pack");
 const tabUal = $<HTMLButtonElement>("tab-ual");
 const tabFingerprint = $<HTMLButtonElement>("tab-fingerprint");
+const tabC2pa = $<HTMLButtonElement>("tab-c2pa");
 const panelPack = $<HTMLDivElement>("panel-pack");
 const panelUal = $<HTMLDivElement>("panel-ual");
 const panelFingerprint = $<HTMLDivElement>("panel-fingerprint");
+const panelC2pa = $<HTMLDivElement>("panel-c2pa");
 const dropzone = $<HTMLDivElement>("dropzone");
 const packFile = $<HTMLInputElement>("pack-file");
 const packSummary = $<HTMLDivElement>("pack-summary");
@@ -43,6 +46,9 @@ const fpPrivateRootsFile = $<HTMLInputElement>("fp-private-roots-file");
 const fpRpc = $<HTMLInputElement>("fp-rpc");
 const fpStateIndex = $<HTMLInputElement>("fp-state-index");
 const runFingerprintButton = $<HTMLButtonElement>("run-fingerprint");
+const c2paFile = $<HTMLInputElement>("c2pa-file");
+const runC2paButton = $<HTMLButtonElement>("run-c2pa");
+const loadC2paSampleButton = $<HTMLButtonElement>("load-c2pa-sample");
 const ualRpc = $<HTMLInputElement>("ual-rpc");
 const ualStateIndex = $<HTMLInputElement>("ual-state-index");
 const loadHistoryButton = $<HTMLButtonElement>("load-history");
@@ -57,22 +63,27 @@ let currentPack: PackContents | null = null;
 tabPack.addEventListener("click", () => selectTab("pack"));
 tabUal.addEventListener("click", () => selectTab("ual"));
 tabFingerprint.addEventListener("click", () => selectTab("fingerprint"));
+tabC2pa.addEventListener("click", () => selectTab("c2pa"));
 
-function selectTab(tab: "pack" | "ual" | "fingerprint"): void {
+function selectTab(tab: "pack" | "ual" | "fingerprint" | "c2pa"): void {
   const selected = {
     pack: tab === "pack",
     ual: tab === "ual",
     fingerprint: tab === "fingerprint",
+    c2pa: tab === "c2pa",
   };
   tabPack.classList.toggle("active", selected.pack);
   tabUal.classList.toggle("active", selected.ual);
   tabFingerprint.classList.toggle("active", selected.fingerprint);
+  tabC2pa.classList.toggle("active", selected.c2pa);
   tabPack.setAttribute("aria-selected", String(selected.pack));
   tabUal.setAttribute("aria-selected", String(selected.ual));
   tabFingerprint.setAttribute("aria-selected", String(selected.fingerprint));
+  tabC2pa.setAttribute("aria-selected", String(selected.c2pa));
   panelPack.classList.toggle("hidden", !selected.pack);
   panelUal.classList.toggle("hidden", !selected.ual);
   panelFingerprint.classList.toggle("hidden", !selected.fingerprint);
+  panelC2pa.classList.toggle("hidden", !selected.c2pa);
 }
 
 dropzone.addEventListener("click", () => packFile.click());
@@ -110,6 +121,15 @@ loadSampleButton.addEventListener("click", () => void loadSample());
 verifyUalButton.addEventListener("click", () => void runUalVerification());
 loadHistoryButton.addEventListener("click", () => void loadHistory());
 runFingerprintButton.addEventListener("click", () => void runFingerprint());
+runC2paButton.addEventListener("click", () => {
+  const file = c2paFile.files?.[0];
+  if (!file) {
+    showMessage("Choose a file with C2PA metadata.", "error");
+    return;
+  }
+  void inspectC2paFile(file, file.name);
+});
+loadC2paSampleButton.addEventListener("click", () => void loadC2paSample());
 historySelect.addEventListener("change", () => {
   ualStateIndex.value = historySelect.value;
 });
@@ -457,6 +477,213 @@ function renderFingerprintResult(
   result.replaceChildren(card);
   result.classList.remove("hidden");
   card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const C2PA_SAMPLE_URL = "https://reconize.me/corpus/files/untrusted-photo.jpg";
+
+async function loadC2paSample(): Promise<void> {
+  hideMessage();
+  setButtonBusy(loadC2paSampleButton, true, "Loading sample…");
+  try {
+    const response = await fetch(C2PA_SAMPLE_URL);
+    if (!response.ok) throw new Error(`Could not fetch the C2PA sample: HTTP ${response.status}`);
+    const blob = await response.blob();
+    const file = new File([blob], "untrusted-photo.jpg", {
+      type: blob.type || "image/jpeg",
+    });
+    await inspectC2paFile(file, "untrusted-photo.jpg (public C2PA sample)");
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    setButtonBusy(loadC2paSampleButton, false, "Use public C2PA sample");
+  }
+}
+
+async function inspectC2paFile(file: File, label: string): Promise<void> {
+  hideMessage();
+  setButtonBusy(runC2paButton, true, "Reading C2PA…");
+  try {
+    const { inspectC2pa } = await import("./c2pa.js");
+    const result = await inspectC2pa(file);
+    renderC2paResult(result, label);
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    setButtonBusy(runC2paButton, false, "Inspect C2PA");
+  }
+}
+
+function renderC2paResult(inspection: C2paInspection, label: string): void {
+  const card = document.createElement("article");
+  const body = document.createElement("div");
+  body.className = "verdict-body";
+
+  if (!inspection.found) {
+    card.className = "verdict amber";
+    const head = document.createElement("div");
+    head.className = "verdict-head";
+    const headText = document.createElement("div");
+    const pill = document.createElement("span");
+    pill.className = "status-pill";
+    pill.append(document.createTextNode("No C2PA manifest"));
+    const title = document.createElement("h2");
+    title.textContent = "This file has no C2PA manifest.";
+    const lead = document.createElement("p");
+    lead.textContent = "C2PA is separate from DKG anchoring. The file may still be a valid DKG payload; this tab only reports content credentials.";
+    headText.append(pill, title, lead);
+    head.append(headText);
+    card.append(head);
+    body.append(metaBlock([["File", label]]));
+    card.append(body);
+    result.replaceChildren(card);
+    result.classList.remove("hidden");
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  const store = inspection.store;
+  const manifests = store.manifests ?? {};
+  const active = store.active_manifest
+    ? manifests[store.active_manifest]
+    : undefined;
+  const manifest = active ?? Object.values(manifests)[0];
+  const state = store.validation_state ?? "unknown";
+  const valid = state === "Valid" || state === "Trusted";
+  const tone = state === "Invalid" ? "red" : state === "Trusted" ? "green" : valid ? "blue" : "amber";
+  card.className = `verdict ${tone}`;
+
+  const head = document.createElement("div");
+  head.className = "verdict-head";
+  const headText = document.createElement("div");
+  const pill = document.createElement("span");
+  pill.className = "status-pill";
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  pill.append(dot, document.createTextNode(
+    state === "Invalid" ? "C2PA validation failed" : "C2PA manifest found",
+  ));
+  const title = document.createElement("h2");
+  title.textContent = state === "Invalid"
+    ? "C2PA validation failed."
+    : state === "Trusted"
+      ? "C2PA manifest is trusted."
+      : state === "Valid"
+        ? "Signature valid; trust list not configured."
+        : "C2PA manifest present.";
+  const lead = document.createElement("p");
+  lead.textContent = "C2PA content credentials are a separate check from DKG anchoring. A valid signature is not proof of factual truth, publisher honesty, or a trusted signer.";
+  headText.append(pill, title, lead);
+  head.append(headText);
+  card.append(head);
+
+  const signature = manifest?.signature_info;
+  const rootPair = document.createElement("div");
+  rootPair.className = "root-pair";
+  rootPair.append(
+    rootCard("Validation state", state),
+    rootCard("Signer", signature?.common_name ?? signature?.issuer ?? "unknown"),
+  );
+  body.append(rootPair);
+
+  const meta = document.createElement("dl");
+  meta.className = "meta-grid";
+  addMeta(meta, "File", label);
+  addMeta(meta, "Manifest title", manifest?.title ?? "n/a");
+  addMeta(meta, "Format", manifest?.format ?? "n/a");
+  addMeta(meta, "Claim generator", manifest?.claim_generator ?? "n/a");
+  addMeta(meta, "Signature algorithm", signature?.alg ?? "n/a");
+  addMeta(meta, "Certificate serial", signature?.cert_serial_number ?? "n/a", true);
+  addMeta(meta, "Ingredients", String(manifest?.ingredients?.length ?? 0));
+  const actions = c2paActions(manifest);
+  addMeta(meta, "Actions", String(actions.length));
+  body.append(meta);
+
+  if (actions.length > 0) {
+    const list = document.createElement("div");
+    list.className = "match-list";
+    for (const action of actions) {
+      const item = document.createElement("div");
+      item.className = "match";
+      const labelNode = document.createElement("div");
+      labelNode.className = "label";
+      labelNode.textContent = action.digitalSourceType?.includes("trainedAlgorithmic")
+        ? "Action · AI-generated source"
+        : "Action";
+      const value = document.createElement("div");
+      value.className = "value";
+      value.textContent = `${action.action ?? "unknown"}${action.digitalSourceType ? ` · ${action.digitalSourceType}` : ""}`;
+      item.append(labelNode, value);
+      list.append(item);
+    }
+    body.append(list);
+  }
+
+  if (store.validation_status && store.validation_status.length > 0) {
+    const list = document.createElement("div");
+    list.className = "match-list";
+    for (const status of store.validation_status) {
+      const item = document.createElement("div");
+      item.className = "match";
+      const labelNode = document.createElement("div");
+      labelNode.className = "label";
+      labelNode.textContent = `Validation · ${status.code}`;
+      const value = document.createElement("div");
+      value.className = "value";
+      value.textContent = status.explanation ?? "no explanation";
+      item.append(labelNode, value);
+      list.append(item);
+    }
+    body.append(list);
+  }
+
+  const warnings = document.createElement("ul");
+  warnings.className = "warnings";
+  for (const text of [
+    "C2PA verification may trigger OCSP/CRL network requests.",
+    "This viewer does not configure a trust list; a valid signature does not mean the signer is trusted.",
+    "C2PA evidence is separate from the DKG Merkle commitment.",
+  ]) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    warnings.append(item);
+  }
+  body.append(warnings);
+
+  const details = document.createElement("details");
+  details.className = "json-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "Raw C2PA manifest store";
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify(store, null, 2);
+  details.append(summary, pre);
+  body.append(details);
+
+  card.append(body);
+  result.replaceChildren(card);
+  result.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function c2paActions(manifest: { assertions?: Array<{ label?: string; data?: unknown }> } | undefined): Array<{
+  action?: string;
+  digitalSourceType?: string;
+}> {
+  const actions: Array<{ action?: string; digitalSourceType?: string }> = [];
+  for (const assertion of manifest?.assertions ?? []) {
+    if (!String(assertion.label ?? "").includes("c2pa.actions")) continue;
+    const data = assertion.data as {
+      actions?: Array<{ action?: string; digitalSourceType?: string }>;
+    };
+    actions.push(...(data.actions ?? []));
+  }
+  return actions;
+}
+
+function metaBlock(rows: Array<[string, string]>): HTMLElement {
+  const meta = document.createElement("dl");
+  meta.className = "meta-grid";
+  for (const [label, value] of rows) addMeta(meta, label, value);
+  return meta;
 }
 
 function setButtonBusy(button: HTMLButtonElement, busy: boolean, label: string): void {
