@@ -17,7 +17,7 @@
 | Mobile layout | **Pass** — 390px viewport has no horizontal overflow |
 | Root history selector | **Pass** — loads roots and lets the user select an index |
 | Private-root pack | **Pass** — synthetic private pack returns `pack_consistent_offline` with the private-root warning |
-| Accessibility audit | **Pass** — axe-core reports 0 serious/critical WCAG 2 A/AA violations on both pages |
+| Accessibility audit | **Pass** — axe-core reports 0 serious/critical WCAG 2 A/AA violations on both pages; a skip link and visible focus styles are present |
 | Static deployment | Not done |
 | Session cache | Intentionally omitted — every verdict re-reads the chain, so a cached green cannot go stale |
 

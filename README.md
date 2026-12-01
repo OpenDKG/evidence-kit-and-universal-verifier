@@ -176,6 +176,7 @@ evidence-kit-and-universal-verifier/
     PHASE2_NOTES.md
     PHASE3_NOTES.md
     DEPLOY.md
+    RELEASE.md
   spikes/             # Phase 0 browser bundling spike
   .github/workflows/  # CI and manual live chain check
 ```
