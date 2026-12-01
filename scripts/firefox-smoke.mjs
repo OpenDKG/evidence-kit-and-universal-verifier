@@ -68,6 +68,19 @@ try {
   }
   console.log("PASS: Firefox UAL + payload mode verified on-chain.");
 
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.locator("#tab-fingerprint").click();
+  await page.locator("#fp-ual").fill("did:dkg:base:84532/0xd701ed157232ad5e14bc4134a8d10d64d86f13b3/58");
+  await page.locator("#fp-file").setInputFiles(resolve(here, "../README.md"));
+  await page.locator("#fp-payload-file").setInputFiles(payloadPath);
+  await page.locator("#run-fingerprint").click();
+  await page.locator(".verdict.amber").waitFor({ state: "visible", timeout: 30_000 });
+  const fingerprintText = await page.locator(".verdict").innerText();
+  if (!fingerprintText.includes("No digest literal in the verified KA")) {
+    throw new Error(`Firefox fingerprint UI did not report a negative result:\n${fingerprintText}`);
+  }
+  console.log("PASS: Firefox fingerprint tab verified the KA and reported no digest.");
+
   await page.goto(new URL("component.html", base).toString(), { waitUntil: "networkidle" });
   await page.waitForFunction(
     () => document.querySelector("verify-proof")?.shadowRoot?.textContent?.includes("Verified against on-chain state"),

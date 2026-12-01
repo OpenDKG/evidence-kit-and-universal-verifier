@@ -445,6 +445,30 @@ input:focus {
   font-size: 12.5px;
 }
 
+.match-list { display: grid; gap: 10px; }
+
+.match {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+
+.match .label {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.match .value {
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .warnings li + li { margin-top: 5px; }
 
 .json-details { border-top: 1px solid var(--line); padding-top: 14px; }

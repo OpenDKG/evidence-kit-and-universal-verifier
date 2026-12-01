@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeRoots, parseNQuads, sha256Hex } from "@opendkg/evidence-core";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -113,5 +114,72 @@ describe("dkg-verify CLI", () => {
       resolve(here, "does-not-exist.zip"),
     ]);
     expect(result.status).toBe(1);
+  });
+
+  it("finds a local file digest in an offline-verified payload", () => {
+    const dir = mkdtempSync(resolve(tmpdir(), "dkg-verify-fingerprint-"));
+    const file = resolve(dir, "hello.txt");
+    const payload = resolve(dir, "public.nq");
+    writeFileSync(file, "hello", "utf8");
+    const digest = sha256Hex(new TextEncoder().encode("hello"));
+    const nq = `<urn:test:file> <https://schema.org/sha256> "${digest.slice(2)}" .\n`;
+    writeFileSync(payload, nq, "utf8");
+    const root = computeRoots(parseNQuads(nq)).computedRoot;
+
+    const result = run([
+      "fingerprint",
+      fixture.ual,
+      "--file", file,
+      "--payload", payload,
+      "--expected-root", root,
+      "--json",
+    ]);
+
+    expect(result.status).toBe(0);
+    const output = JSON.parse(result.stdout) as {
+      sha256: string;
+      searched: boolean;
+      matches: Array<{ format: string }>;
+      verification: { status: string };
+    };
+    expect(output.sha256).toBe(digest);
+    expect(output.searched).toBe(true);
+    expect(output.verification.status).toBe("local_root_match_offline");
+    expect(output.matches).toHaveLength(1);
+    expect(output.matches[0]?.format).toBe("hex");
+  });
+
+  it("returns exit 1 when the digest is not in the payload", () => {
+    const dir = mkdtempSync(resolve(tmpdir(), "dkg-verify-fingerprint-miss-"));
+    const file = resolve(dir, "hello.txt");
+    const payload = resolve(dir, "public.nq");
+    writeFileSync(file, "hello", "utf8");
+    const nq = `<urn:test:file> <https://schema.org/sha256> "not-the-digest" .\n`;
+    writeFileSync(payload, nq, "utf8");
+    const root = computeRoots(parseNQuads(nq)).computedRoot;
+
+    const result = run([
+      "fingerprint",
+      fixture.ual,
+      "--file", file,
+      "--payload", payload,
+      "--expected-root", root,
+      "--json",
+    ]);
+
+    expect(result.status).toBe(1);
+    const output = JSON.parse(result.stdout) as { matches: unknown[] };
+    expect(output.matches).toHaveLength(0);
+  });
+
+  it("requires a file for fingerprint", () => {
+    const result = run([
+      "fingerprint",
+      fixture.ual,
+      "--payload", tempPayload(),
+      "--expected-root", fixture.expected_root,
+    ]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("--file");
   });
 });

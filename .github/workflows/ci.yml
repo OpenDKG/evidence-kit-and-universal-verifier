@@ -35,6 +35,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Package contents
+        run: pnpm pack:check
+
       - name: Browser bundle spike
         run: pnpm phase0:spike
 

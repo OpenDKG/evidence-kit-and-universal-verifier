@@ -1,10 +1,13 @@
 import {
   PackError,
   RpcClient,
+  findDigestLiterals,
+  parseNQuads,
   parseUal,
   readOnChainState,
   readPack,
   resolveOnChainKaId,
+  sha256Hex,
   verdictLabel,
   verdictTone,
   verify,
@@ -20,8 +23,10 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const tabPack = $<HTMLButtonElement>("tab-pack");
 const tabUal = $<HTMLButtonElement>("tab-ual");
+const tabFingerprint = $<HTMLButtonElement>("tab-fingerprint");
 const panelPack = $<HTMLDivElement>("panel-pack");
 const panelUal = $<HTMLDivElement>("panel-ual");
+const panelFingerprint = $<HTMLDivElement>("panel-fingerprint");
 const dropzone = $<HTMLDivElement>("dropzone");
 const packFile = $<HTMLInputElement>("pack-file");
 const packSummary = $<HTMLDivElement>("pack-summary");
@@ -31,6 +36,13 @@ const loadSampleButton = $<HTMLButtonElement>("load-sample");
 const ualInput = $<HTMLInputElement>("ual");
 const payloadFile = $<HTMLInputElement>("payload-file");
 const privateRootsFile = $<HTMLInputElement>("private-roots-file");
+const fpUal = $<HTMLInputElement>("fp-ual");
+const fpFile = $<HTMLInputElement>("fp-file");
+const fpPayloadFile = $<HTMLInputElement>("fp-payload-file");
+const fpPrivateRootsFile = $<HTMLInputElement>("fp-private-roots-file");
+const fpRpc = $<HTMLInputElement>("fp-rpc");
+const fpStateIndex = $<HTMLInputElement>("fp-state-index");
+const runFingerprintButton = $<HTMLButtonElement>("run-fingerprint");
 const ualRpc = $<HTMLInputElement>("ual-rpc");
 const ualStateIndex = $<HTMLInputElement>("ual-state-index");
 const loadHistoryButton = $<HTMLButtonElement>("load-history");
@@ -44,15 +56,23 @@ let currentPack: PackContents | null = null;
 
 tabPack.addEventListener("click", () => selectTab("pack"));
 tabUal.addEventListener("click", () => selectTab("ual"));
+tabFingerprint.addEventListener("click", () => selectTab("fingerprint"));
 
-function selectTab(tab: "pack" | "ual"): void {
-  const packSelected = tab === "pack";
-  tabPack.classList.toggle("active", packSelected);
-  tabUal.classList.toggle("active", !packSelected);
-  tabPack.setAttribute("aria-selected", String(packSelected));
-  tabUal.setAttribute("aria-selected", String(!packSelected));
-  panelPack.classList.toggle("hidden", !packSelected);
-  panelUal.classList.toggle("hidden", packSelected);
+function selectTab(tab: "pack" | "ual" | "fingerprint"): void {
+  const selected = {
+    pack: tab === "pack",
+    ual: tab === "ual",
+    fingerprint: tab === "fingerprint",
+  };
+  tabPack.classList.toggle("active", selected.pack);
+  tabUal.classList.toggle("active", selected.ual);
+  tabFingerprint.classList.toggle("active", selected.fingerprint);
+  tabPack.setAttribute("aria-selected", String(selected.pack));
+  tabUal.setAttribute("aria-selected", String(selected.ual));
+  tabFingerprint.setAttribute("aria-selected", String(selected.fingerprint));
+  panelPack.classList.toggle("hidden", !selected.pack);
+  panelUal.classList.toggle("hidden", !selected.ual);
+  panelFingerprint.classList.toggle("hidden", !selected.fingerprint);
 }
 
 dropzone.addEventListener("click", () => packFile.click());
@@ -89,6 +109,7 @@ verifyPackButton.addEventListener("click", () => void runPackVerification());
 loadSampleButton.addEventListener("click", () => void loadSample());
 verifyUalButton.addEventListener("click", () => void runUalVerification());
 loadHistoryButton.addEventListener("click", () => void loadHistory());
+runFingerprintButton.addEventListener("click", () => void runFingerprint());
 historySelect.addEventListener("change", () => {
   ualStateIndex.value = historySelect.value;
 });
@@ -282,6 +303,165 @@ async function runUalVerification(): Promise<void> {
   } finally {
     setBusy(verifyUalButton, false, "Verify on-chain");
   }
+}
+
+async function runFingerprint(): Promise<void> {
+  hideMessage();
+  const ual = fpUal.value.trim();
+  if (!ual) {
+    showMessage("Enter a UAL.", "error");
+    return;
+  }
+  const rpc = fpRpc.value.trim();
+  if (!rpc) {
+    showMessage("File fingerprint mode requires an RPC endpoint.", "error");
+    return;
+  }
+  const file = fpFile.files?.[0];
+  if (!file) {
+    showMessage("Choose a file to fingerprint.", "error");
+    return;
+  }
+  const payload = fpPayloadFile.files?.[0];
+  if (!payload) {
+    showMessage("Choose the public N-Quads payload.", "error");
+    return;
+  }
+  const stateIndexText = fpStateIndex.value.trim();
+  if (stateIndexText && !/^(0|[1-9][0-9]*)$/.test(stateIndexText)) {
+    showMessage("State index must be a non-negative integer, or empty for latest.", "error");
+    return;
+  }
+  const stateIndex = stateIndexText ? Number(stateIndexText) : undefined;
+
+  setButtonBusy(runFingerprintButton, true, "Hashing and verifying…");
+  try {
+    const digest = sha256Hex(new Uint8Array(await file.arrayBuffer()));
+    const publicNq = await payload.text();
+    const privateRoots = fpPrivateRootsFile.files?.[0]
+      ? await readPrivateRoots(fpPrivateRootsFile.files[0])
+      : undefined;
+
+    const verdict = await verify({
+      ual,
+      publicNq,
+      rpcUrl: rpc,
+      payloadSource: "file",
+      payloadPath: payload.name,
+      ...(privateRoots ? { privateRoots } : {}),
+      ...(stateIndex !== undefined ? { stateIndex } : {}),
+    });
+
+    if (verdict.status !== "verified_on_chain") {
+      renderVerdict(verdict);
+      showMessage("KA nije verified on-chain; fingerprint nije pretražen.", "error");
+      return;
+    }
+
+    const search = findDigestLiterals(parseNQuads(publicNq), digest);
+    renderFingerprintResult(digest, file.name, search, verdict);
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    setButtonBusy(runFingerprintButton, false, "Hash file and search KA");
+  }
+}
+
+function renderFingerprintResult(
+  digest: string,
+  fileName: string,
+  search: ReturnType<typeof findDigestLiterals>,
+  verdict: VerdictV1,
+): void {
+  const found = search.matches.length > 0;
+  const card = document.createElement("article");
+  card.className = `verdict ${found ? "green" : "amber"}`;
+
+  const head = document.createElement("div");
+  head.className = "verdict-head";
+  const headText = document.createElement("div");
+  const pill = document.createElement("span");
+  pill.className = "status-pill";
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  pill.append(dot, document.createTextNode(found ? "Fingerprint literal found" : "Fingerprint not found"));
+  const title = document.createElement("h2");
+  title.textContent = found
+    ? "The digest appears in the verified KA."
+    : "No digest literal in the verified KA.";
+  const lead = document.createElement("p");
+  lead.textContent = found
+    ? "A literal carrying this SHA-256 appears in the payload whose commitment was verified on-chain. This does not prove the file is authentic."
+    : "The KA was verified on-chain, but its payload does not carry this digest. The file may still be authentic; this record simply does not bind it.";
+  headText.append(pill, title, lead);
+  head.append(headText);
+  card.append(head);
+
+  const body = document.createElement("div");
+  body.className = "verdict-body";
+
+  const rootPair = document.createElement("div");
+  rootPair.className = "root-pair";
+  rootPair.append(
+    rootCard("File SHA-256", digest),
+    rootCard("KA root", verdict.computed_root),
+  );
+  body.append(rootPair);
+
+  const meta = document.createElement("dl");
+  meta.className = "meta-grid";
+  addMeta(meta, "File", fileName);
+  addMeta(meta, "UAL", verdict.ual, true);
+  addMeta(meta, "KA status", verdict.status);
+  addMeta(meta, "State index", verdict.state_index === null ? "n/a" : String(verdict.state_index));
+  addMeta(meta, "Contract", verdict.contract_version ?? "n/a");
+  body.append(meta);
+
+  if (found) {
+    const list = document.createElement("div");
+    list.className = "match-list";
+    for (const match of search.matches) {
+      const item = document.createElement("div");
+      item.className = "match";
+      const label = document.createElement("div");
+      label.className = "label";
+      label.textContent = `Match · ${match.format}`;
+      const value = document.createElement("div");
+      value.className = "value";
+      value.textContent = `${match.subject} ${match.predicate} ${match.object}`;
+      item.append(label, value);
+      list.append(item);
+    }
+    body.append(list);
+  }
+
+  const warnings = document.createElement("ul");
+  warnings.className = "warnings";
+  const warning = document.createElement("li");
+  warning.textContent = found
+    ? "A matching digest is evidence that the digest is recorded, not that the file is the only file with that digest or that the publisher is honest."
+    : "No reverse lookup is performed. Supply the exact KA that should carry the fingerprint.";
+  warnings.append(warning);
+  body.append(warnings);
+
+  const details = document.createElement("details");
+  details.className = "json-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "Machine-readable fingerprint result";
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify({ sha256: digest, search, verification: verdict }, null, 2);
+  details.append(summary, pre);
+  body.append(details);
+
+  card.append(body);
+  result.replaceChildren(card);
+  result.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function setButtonBusy(button: HTMLButtonElement, busy: boolean, label: string): void {
+  button.disabled = busy;
+  button.textContent = label;
 }
 
 async function readPrivateRoots(file: File): Promise<string[]> {

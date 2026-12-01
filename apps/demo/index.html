@@ -39,6 +39,7 @@
         <div class="tabs" role="tablist" aria-label="Verification mode">
           <button id="tab-pack" class="tab active" role="tab" aria-selected="true" aria-controls="panel-pack">Evidence pack</button>
           <button id="tab-ual" class="tab" role="tab" aria-selected="false" aria-controls="panel-ual">UAL + payload</button>
+          <button id="tab-fingerprint" class="tab" role="tab" aria-selected="false" aria-controls="panel-fingerprint">File fingerprint</button>
         </div>
 
         <div id="panel-pack" class="panel" role="tabpanel" aria-labelledby="tab-pack">
@@ -104,6 +105,45 @@
           </p>
           <div class="actions">
             <button id="verify-ual" class="btn primary">Verify on-chain</button>
+          </div>
+        </div>
+
+        <div id="panel-fingerprint" class="panel hidden" role="tabpanel" aria-labelledby="tab-fingerprint">
+          <label class="field">
+            <span>UAL</span>
+            <input id="fp-ual" type="text" spellcheck="false" placeholder="did:dkg:base:84532/0x.../1" />
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>File to fingerprint</span>
+              <input id="fp-file" type="file" />
+            </label>
+            <label class="field">
+              <span>Public payload <small>N-Quads</small></span>
+              <input id="fp-payload-file" type="file" accept=".nq,.nt,.txt" />
+            </label>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>RPC endpoint</span>
+              <input id="fp-rpc" type="url" placeholder="https://sepolia.base.org" value="https://sepolia.base.org" />
+            </label>
+            <label class="field">
+              <span>State index <small>optional — empty means latest</small></span>
+              <input id="fp-state-index" type="text" inputmode="numeric" placeholder="latest" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Private roots <small>optional JSON</small></span>
+            <input id="fp-private-roots-file" type="file" accept=".json" />
+          </label>
+          <p class="hint">
+            The file is hashed locally. A match means the digest literal appears in
+            a verified KA; it does <strong>not</strong> prove that the file is authentic.
+            No reverse lookup: supply the UAL and payload explicitly.
+          </p>
+          <div class="actions">
+            <button id="run-fingerprint" class="btn primary">Hash file and search KA</button>
           </div>
         </div>
 

@@ -6,10 +6,13 @@ import {
   RpcClient,
   UalError,
   exitCodeForStatus,
+  findDigestLiterals,
+  parseNQuads,
   parseUal,
   readOnChainState,
   readPack,
   resolveOnChainKaId,
+  sha256Hex,
   verify,
 } from "@opendkg/evidence-core";
 import type {
@@ -19,7 +22,7 @@ import type {
 } from "@opendkg/evidence-core";
 
 const VERSION = "0.1.0";
-const COMMANDS = ["inspect-ual", "verify-ual", "verify-pack"] as const;
+const COMMANDS = ["inspect-ual", "verify-ual", "verify-pack", "fingerprint"] as const;
 type Command = (typeof COMMANDS)[number];
 
 const HELP = `dkg-verify/${VERSION}
@@ -31,6 +34,7 @@ Commands:
   inspect-ual <ual>   Parse a UAL and optionally inspect its on-chain state
   verify-ual <ual>    Verify a payload against on-chain state or an expected root
   verify-pack <pack>  Verify a pack.zip offline or against on-chain state
+  fingerprint <ual>   Hash a local file and search its digest in a verified KA
 
 Options:
   -h, --help          Display help
@@ -69,6 +73,21 @@ Options:
   --state-index <n>  Historical root index (must match manifest.state_index)
   --json             Print machine-readable JSON
 `,
+  fingerprint: `Usage: dkg-verify fingerprint <ual> --file <file> --payload <public.nq> (--rpc <url> | --expected-root <hex>) [options]
+
+Hash a local file with SHA-256, verify the KA, and search the verified KA's
+object literals for the digest in hex, base64, base64url, sha256:, or SRI form.
+This never claims that the file is authentic.
+
+Options:
+  --file <file>           File to fingerprint (required)
+  --payload <file>        Public N-Quads payload (required)
+  --rpc <url>             EVM JSON-RPC endpoint
+  --expected-root <hex>   Offline expected root
+  --private-roots <file>  JSON array of private 32-byte sub-roots
+  --state-index <n>       Historical root index (default: latest)
+  --json                  Print machine-readable JSON
+`,
 };
 
 interface CliValues {
@@ -77,6 +96,7 @@ interface CliValues {
   json?: boolean;
   rpc?: string;
   payload?: string;
+  file?: string;
   "expected-root"?: string;
   "private-roots"?: string;
   "state-index"?: string;
@@ -93,6 +113,7 @@ async function main(): Promise<void> {
         json: { type: "boolean" },
         rpc: { type: "string" },
         payload: { type: "string" },
+        file: { type: "string" },
         "expected-root": { type: "string" },
         "private-roots": { type: "string" },
         "state-index": { type: "string" },
@@ -130,6 +151,10 @@ async function main(): Promise<void> {
   }
   if (command === "verify-ual") {
     await verifyUal(target, values);
+    return;
+  }
+  if (command === "fingerprint") {
+    await fingerprint(target, values);
     return;
   }
   await verifyPack(target, values);
@@ -216,6 +241,92 @@ async function verifyPack(packPath: string, values: CliValues): Promise<void> {
 
   printVerdict(verdict, values.json);
   process.exitCode = exitCodeForStatus(verdict.status);
+}
+
+async function fingerprint(ual: string, values: CliValues): Promise<void> {
+  if (!values.file) failUsage("fingerprint requires --file <file>");
+  if (!values.payload) failUsage("fingerprint requires --payload <file>");
+  if (!values.rpc && !values["expected-root"]) {
+    failUsage("fingerprint requires --rpc <url> or --expected-root <hex>");
+  }
+  if (values.rpc && values["expected-root"]) {
+    failUsage("choose either --rpc or --expected-root, not both");
+  }
+
+  const fileBytes = new Uint8Array(await readFile(values.file));
+  const digest = sha256Hex(fileBytes);
+  const publicNq = await readText(values.payload);
+  const privateRoots = values["private-roots"]
+    ? await readPrivateRoots(values["private-roots"])
+    : undefined;
+  const stateIndex = values["state-index"] !== undefined
+    ? parseStateIndex(values["state-index"])
+    : undefined;
+
+  const verdict = await verify({
+    ual,
+    publicNq,
+    payloadSource: "file",
+    payloadPath: values.payload,
+    ...(values.rpc ? { rpcUrl: values.rpc } : {}),
+    ...(values["expected-root"] ? { expectedRoot: values["expected-root"] } : {}),
+    ...(privateRoots ? { privateRoots } : {}),
+    ...(stateIndex !== undefined ? { stateIndex } : {}),
+  });
+
+  const search = findDigestLiterals(parseNQuads(publicNq), digest);
+  const searched = verdict.status === "verified_on_chain"
+    || verdict.status === "local_root_match_offline";
+  const matches = searched ? search.matches : [];
+  const warnings = [...verdict.warnings];
+
+  if (!searched) {
+    warnings.push("KA was not verified on-chain; the fingerprint was not searched.");
+  } else if (verdict.status === "local_root_match_offline") {
+    warnings.push(
+      "Fingerprint was searched in an offline-verified payload, not an on-chain KA.",
+    );
+  }
+
+  if (searched && matches.length === 0) {
+    warnings.push("Fingerprint literal was not found in the verified KA payload.");
+  } else {
+    warnings.push(
+      "Fingerprint literal found in the verified KA payload. This does not prove the file is authentic.",
+    );
+  }
+
+  const output = {
+    schema: "dkg-verify/fingerprint/v1",
+    ual,
+    file: values.file,
+    sha256: digest,
+    candidates: search.candidates.map((candidate) => candidate.value),
+    searched,
+    matches,
+    warnings,
+    verification: verdict,
+  };
+
+  if (values.json) {
+    console.log(JSON.stringify(output, null, 2));
+  } else {
+    console.log(`File:       ${values.file}`);
+    console.log(`SHA-256:    ${digest}`);
+    console.log(`KA status:  ${verdict.status}`);
+    console.log(`Searched:   ${searched ? "yes" : "no"}`);
+    if (matches.length === 0) {
+      console.log("Matches:    none");
+    } else {
+      console.log(`Matches:    ${matches.length}`);
+      for (const match of matches) {
+        console.log(`  ${match.format}: ${match.subject} ${match.predicate} ${match.object}`);
+      }
+    }
+    for (const warning of warnings) console.log(`Warning:    ${warning}`);
+  }
+
+  process.exitCode = searched && matches.length > 0 ? 0 : 1;
 }
 
 function failUsage(message: string): never {

@@ -13,7 +13,16 @@ dkg-verify verify-ual <ual> --payload public.nq \
   [--private-roots roots.json] [--state-index N] [--json]
 
 dkg-verify verify-pack pack.zip [--rpc URL] [--state-index N] [--json]
+
+dkg-verify fingerprint <ual> --file <file> --payload public.nq \
+  (--rpc URL | --expected-root 0x...) \
+  [--private-roots roots.json] [--state-index N] [--json]
 ```
+
+`fingerprint` hashes a local file with SHA-256, verifies the KA, and searches the
+verified payload for the digest in hex, `sha256:hex`, base64, base64url,
+`sha256:base64`, `sha256:base64url`, or SRI form. It reports "fingerprint literal
+found", never "file is authentic".
 
 `verify-ual` refuses to run without `--rpc` or `--expected-root` (exit code `2`).
 `verify-pack` without `--rpc` returns `pack_consistent_offline`, never

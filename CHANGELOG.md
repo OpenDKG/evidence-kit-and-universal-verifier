@@ -21,6 +21,9 @@
   UAL + payload mode, a 390 px mobile layout, a root-history selector,
   zero-upload network evidence, automated CLI/component parity, and
   `<verify-proof>` under 35 KB gzip.
+- Phase 3 start: local SHA-256 file fingerprints, digest literal search in
+  verified KA payloads, the `dkg-verify fingerprint` CLI command, and a
+  **File fingerprint** tab in the demo.
 
 ### Known limits
 

@@ -66,6 +66,18 @@ export {
 export type { SkolemizeOptions, SkolemizedParts } from "./dkg/skolemize.js";
 export { NQuadsParseError, countBlankNodes, parseNQuads } from "./parse.js";
 export {
+  digestCandidates,
+  findDigestLiterals,
+  normalizeDigestHex,
+  sha256Hex,
+} from "./digest.js";
+export type {
+  DigestCandidate,
+  DigestFormat,
+  DigestMatch,
+  DigestSearchResult,
+} from "./digest.js";
+export {
   PACK_LIMITS,
   PackError,
   createPackManifest,
