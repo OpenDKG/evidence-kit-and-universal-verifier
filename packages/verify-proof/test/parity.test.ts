@@ -66,4 +66,47 @@ describe("<verify-proof> parity", () => {
     expect(verdict).toBeNull();
     expect(element.shadowRoot?.textContent).toContain("does not match");
   });
+
+  it("fails closed when state-index conflicts with manifest.state_index", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(packBytes, { status: 200 })));
+
+    const element = new VerifyProofElement();
+    element.setAttribute("pack-url", "https://example.test/pack.zip");
+    element.setAttribute("state-index", "99");
+
+    const errors: unknown[] = [];
+    element.addEventListener("verify-error", (event) => errors.push((event as CustomEvent).detail));
+
+    const verdict = await element.verify();
+    expect(verdict).toBeNull();
+    expect(element.shadowRoot?.textContent).toContain("conflicts with manifest.state_index");
+    expect(errors).toHaveLength(1);
+  });
+
+  it("rejects non-http(s) URL protocols and HTTP error responses", async () => {
+    const element = new VerifyProofElement();
+    element.setAttribute("pack-url", "javascript:alert(1)");
+    expect(await element.verify()).toBeNull();
+    expect(element.shadowRoot?.textContent).toContain("Unsupported URL protocol");
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 404 })));
+    element.setAttribute("pack-url", "https://example.test/missing.zip");
+    expect(await element.verify()).toBeNull();
+    expect(element.shadowRoot?.textContent).toContain("HTTP 404");
+  });
+
+  it("emits verify-result and renders aria-live status", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(packBytes, { status: 200 })));
+
+    const element = new VerifyProofElement();
+    element.setAttribute("pack-url", "https://example.test/pack.zip");
+
+    const results: unknown[] = [];
+    element.addEventListener("verify-result", (event) => results.push((event as CustomEvent).detail));
+
+    const verdict = await element.verify();
+    expect(verdict?.status).toBe("pack_consistent_offline");
+    expect(results).toHaveLength(1);
+    expect(element.shadowRoot?.querySelector('[aria-live="polite"]')).not.toBeNull();
+  });
 });

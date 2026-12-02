@@ -7,11 +7,23 @@ export type C2paInspection =
   | { found: true; store: ManifestStore };
 
 export const OFFICIAL_C2PA_TRUST_ANCHORS =
-  "https://raw.githubusercontent.com/c2pa-org/conformance-public/refs/heads/main/trust-list/C2PA-TRUST-LIST.pem";
+  "https://raw.githubusercontent.com/c2pa-org/conformance-public/c85d394f25f663f1e43a9c3bee422ac988a66b16/trust-list/C2PA-TRUST-LIST.pem";
 
 export interface C2paInspectOptions {
   verifyTrust?: boolean;
   trustAnchorsUrl?: string;
+}
+
+let cachedC2paPromise: ReturnType<typeof createC2pa> | null = null;
+
+function getC2pa(): ReturnType<typeof createC2pa> {
+  if (!cachedC2paPromise) {
+    cachedC2paPromise = createC2pa({ wasmSrc }).catch((error) => {
+      cachedC2paPromise = null;
+      throw error;
+    });
+  }
+  return cachedC2paPromise;
 }
 
 /**
@@ -25,22 +37,18 @@ export async function inspectC2pa(
   file: File,
   options: C2paInspectOptions = {},
 ): Promise<C2paInspection> {
-  const c2pa = await createC2pa({ wasmSrc });
+  const c2pa = await getC2pa();
+  const context = options.verifyTrust
+    ? new Context({
+        verify: { verifyTrust: true },
+        trust: { trustAnchors: options.trustAnchorsUrl ?? OFFICIAL_C2PA_TRUST_ANCHORS },
+      })
+    : new Context({ verify: { verifyTrust: false } });
+  const reader = await Reader.fromBlob(c2pa, file.type || undefined, file, context);
+  if (!reader) return { found: false };
   try {
-    const context = options.verifyTrust
-      ? new Context({
-          verify: { verifyTrust: true },
-          trust: { trustAnchors: options.trustAnchorsUrl ?? OFFICIAL_C2PA_TRUST_ANCHORS },
-        })
-      : new Context({ verify: { verifyTrust: false } });
-    const reader = await Reader.fromBlob(c2pa, file.type || undefined, file, context);
-    if (!reader) return { found: false };
-    try {
-      return { found: true, store: await reader.manifestStore() };
-    } finally {
-      await reader.free();
-    }
+    return { found: true, store: await reader.manifestStore() };
   } finally {
-    c2pa.dispose();
+    await reader.free();
   }
 }

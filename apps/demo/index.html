@@ -49,8 +49,8 @@
             <span class="drop-icon" aria-hidden="true">⇩</span>
             <strong>Drop <code>pack.zip</code> here</strong>
             <span class="muted">or choose a file from your device</span>
-            <input id="pack-file" type="file" accept=".zip,application/zip" hidden />
           </div>
+          <input id="pack-file" type="file" accept=".zip,application/zip" hidden />
 
           <div id="pack-summary" class="pack-summary hidden" aria-live="polite"></div>
 
@@ -76,7 +76,7 @@
           </label>
           <div class="two-col">
             <label class="field">
-              <span>Public payload <small>N-Quads</small></span>
+              <span>Public payload <small>N-Quads file</small></span>
               <input id="payload-file" type="file" accept=".nq,.nt,.txt" />
             </label>
             <label class="field">
@@ -84,6 +84,10 @@
               <input id="private-roots-file" type="file" accept=".json" />
             </label>
           </div>
+          <label class="field">
+            <span>Or paste N-Quads payload <small>used if no file is chosen</small></span>
+            <textarea id="payload-text" rows="4" spellcheck="false" placeholder='<https://example.org/s> <https://example.org/p> "value" .'></textarea>
+          </label>
           <div class="two-col">
             <label class="field">
               <span>RPC endpoint</span>

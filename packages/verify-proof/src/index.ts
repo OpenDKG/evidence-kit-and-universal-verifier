@@ -7,6 +7,7 @@ import {
 import type { VerdictV1 } from "@opendkg/evidence-core";
 
 const TAG = "verify-proof";
+const MAX_FETCH_BYTES = 26 * 1024 * 1024;
 
 const STYLES = `
   :host {
@@ -168,6 +169,8 @@ export class VerifyProofElement extends HTMLElement {
   private renderLoading(): void {
     this.root.innerHTML = `<style>${STYLES}</style>`;
     const card = this.element("div", "card grey");
+    card.setAttribute("role", "status");
+    card.setAttribute("aria-live", "polite");
     const head = this.element("div", "head");
     const badge = this.element("span", "badge");
     badge.append(this.element("span", "dot"), document.createTextNode("Verifying"));
@@ -179,6 +182,8 @@ export class VerifyProofElement extends HTMLElement {
   private renderError(message: string): void {
     this.root.innerHTML = `<style>${STYLES}</style>`;
     const card = this.element("div", "card error");
+    card.setAttribute("role", "status");
+    card.setAttribute("aria-live", "polite");
     const head = this.element("div", "head");
     const badge = this.element("span", "badge");
     badge.append(this.element("span", "dot"), document.createTextNode("Verification error"));
@@ -191,6 +196,8 @@ export class VerifyProofElement extends HTMLElement {
     this.root.innerHTML = `<style>${STYLES}</style>`;
     const tone = verdictTone(verdict.status);
     const card = this.element("div", `card ${tone}`);
+    card.setAttribute("role", "status");
+    card.setAttribute("aria-live", "polite");
     const head = this.element("div", "head");
     const badge = this.element("span", "badge");
     badge.append(this.element("span", "dot"), document.createTextNode(verdictLabel(verdict.status)));
@@ -223,9 +230,14 @@ export class VerifyProofElement extends HTMLElement {
     this.addRow(dl, "Leaf count", `${verdict.computed_leaf_count ?? "n/a"}${verdict.expected_leaf_count === null ? "" : ` / ${verdict.expected_leaf_count}`}`);
     this.addRow(dl, "Publisher", verdict.publisher ?? "n/a", true);
     this.addRow(dl, "Author", verdict.author ?? "Not attested", true);
+    this.addRow(dl, "Timestamp", verdict.timestamp ?? "n/a");
     this.addRow(dl, "Contract", verdict.contract_version ?? "n/a");
     this.addRow(dl, "RPC", verdict.rpc_url ?? "none", true);
-    this.addRow(dl, "Payload", `${verdict.payload.triple_count} triples, ${verdict.payload.blank_nodes_skolemized} blank nodes`);
+    this.addRow(
+      dl,
+      "Payload",
+      `${verdict.payload.source} (${verdict.payload.path}) · ${verdict.payload.triple_count} triples, ${verdict.payload.blank_nodes_skolemized} blank nodes`,
+    );
     details.append(dl);
 
     if (verdict.warnings.length > 0) {
@@ -253,16 +265,68 @@ export class VerifyProofElement extends HTMLElement {
   }
 }
 
+function resolveHttpUrl(url: string): string {
+  const parsed = new URL(url, document.baseURI);
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Unsupported URL protocol "${parsed.protocol}"; only http: and https: are allowed`);
+  }
+  return parsed.toString();
+}
+
+async function readBoundedBytes(response: Response, url: string): Promise<Uint8Array> {
+  const headerLength = response.headers.get("content-length");
+  if (headerLength !== null) {
+    const parsedLength = Number(headerLength);
+    if (Number.isFinite(parsedLength) && parsedLength > MAX_FETCH_BYTES) {
+      throw new Error(`Response from ${url} exceeds the ${MAX_FETCH_BYTES} byte safety limit`);
+    }
+  }
+
+  if (response.body && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          total += value.byteLength;
+          if (total > MAX_FETCH_BYTES) {
+            await reader.cancel();
+            throw new Error(`Response from ${url} exceeds the ${MAX_FETCH_BYTES} byte safety limit`);
+          }
+          chunks.push(value);
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return out;
+  }
+
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength > MAX_FETCH_BYTES) {
+    throw new Error(`Response from ${url} exceeds the ${MAX_FETCH_BYTES} byte safety limit`);
+  }
+  return bytes;
+}
+
 async function fetchBytes(url: string): Promise<Uint8Array> {
-  const response = await fetch(new URL(url, document.baseURI).toString());
+  const response = await fetch(resolveHttpUrl(url));
   if (!response.ok) throw new Error(`Could not fetch ${url}: HTTP ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
+  return readBoundedBytes(response, url);
 }
 
 async function fetchText(url: string): Promise<string> {
-  const response = await fetch(new URL(url, document.baseURI).toString());
-  if (!response.ok) throw new Error(`Could not fetch ${url}: HTTP ${response.status}`);
-  return response.text();
+  const bytes = await fetchBytes(url);
+  return new TextDecoder("utf-8").decode(bytes);
 }
 
 async function fetchRoots(url: string): Promise<string[]> {

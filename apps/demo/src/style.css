@@ -244,7 +244,6 @@ h1 {
 .dropzone:hover, .dropzone:focus-visible, .dropzone.drag {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 8%, transparent);
-  outline: none;
 }
 
 .dropzone.drag { transform: scale(1.005); }
@@ -267,7 +266,7 @@ h1 {
 .field { display: grid; gap: 7px; font-size: 13px; font-weight: 650; }
 .field small { color: var(--muted); font-weight: 500; }
 
-input[type="text"], input[type="url"], input[type="file"], select {
+input[type="text"], input[type="url"], input[type="file"], select, textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 11px;

@@ -1,7 +1,10 @@
 import {
   PackError,
   RpcClient,
+  allChains,
+  bytesToHex,
   findDigestLiterals,
+  getChain,
   parseNQuads,
   parseUal,
   readOnChainState,
@@ -11,6 +14,7 @@ import {
   verdictLabel,
   verdictTone,
   verify,
+  verifyChainAndContract,
 } from "@opendkg/evidence-core";
 import type { PackContents, VerdictV1, VerdictStatus } from "@opendkg/evidence-core";
 import type { C2paInspection } from "./c2pa.js";
@@ -38,6 +42,7 @@ const verifyPackButton = $<HTMLButtonElement>("verify-pack");
 const loadSampleButton = $<HTMLButtonElement>("load-sample");
 const ualInput = $<HTMLInputElement>("ual");
 const payloadFile = $<HTMLInputElement>("payload-file");
+const payloadText = $<HTMLTextAreaElement>("payload-text");
 const privateRootsFile = $<HTMLInputElement>("private-roots-file");
 const fpUal = $<HTMLInputElement>("fp-ual");
 const fpFile = $<HTMLInputElement>("fp-file");
@@ -60,6 +65,8 @@ const message = $<HTMLDivElement>("message");
 const result = $<HTMLElement>("result");
 
 let currentPack: PackContents | null = null;
+let c2paRunId = 0;
+const KNOWN_DEFAULT_RPCS = new Set(allChains().map((chain) => chain.defaultRpcUrl));
 
 tabPack.addEventListener("click", () => selectTab("pack"));
 tabUal.addEventListener("click", () => selectTab("ual"));
@@ -91,6 +98,9 @@ function selectTab(tab: "pack" | "ual" | "fingerprint" | "c2pa"): void {
   panelUal.classList.toggle("hidden", !selected.ual);
   panelFingerprint.classList.toggle("hidden", !selected.fingerprint);
   panelC2pa.classList.toggle("hidden", !selected.c2pa);
+  hideMessage();
+  result.classList.add("hidden");
+  result.replaceChildren();
 }
 
 const tablist = document.querySelector<HTMLElement>(".tabs");
@@ -179,6 +189,11 @@ function loadPackBytes(bytes: Uint8Array, label: string): void {
   try {
     currentPack = readPack(bytes);
     verifyPackButton.disabled = false;
+    const chainConfig = getChain(currentPack.manifest.chain);
+    const currentRpc = packRpc.value.trim();
+    if (chainConfig && currentRpc.length > 0 && KNOWN_DEFAULT_RPCS.has(currentRpc)) {
+      packRpc.value = chainConfig.defaultRpcUrl;
+    }
     renderPackSummary(currentPack, label);
     showMessage("Pack loaded. Choose an RPC for a live check, or verify offline.", "ok");
   } catch (error) {
@@ -266,8 +281,9 @@ async function loadHistory(): Promise<void> {
   try {
     const identity = parseUal(ual);
     const client = new RpcClient(rpc);
-    const candidate = await resolveOnChainKaId(client, identity);
-    const state = await readOnChainState(client, identity.chain, candidate.kaId);
+    const verified = await verifyChainAndContract(client, identity.chain);
+    const candidate = await resolveOnChainKaId(client, identity, verified);
+    const state = await readOnChainState(client, identity.chain, candidate.kaId, { verified });
 
     historySelect.replaceChildren();
     for (const root of state.roots) {
@@ -316,8 +332,9 @@ async function runUalVerification(): Promise<void> {
     return;
   }
   const file = payloadFile.files?.[0];
-  if (!file) {
-    showMessage("Choose a public N-Quads payload.", "error");
+  const pasted = payloadText.value.trim();
+  if (!file && !pasted) {
+    showMessage("Choose a public N-Quads payload file or paste N-Quads text.", "error");
     return;
   }
   const stateIndexText = ualStateIndex.value.trim();
@@ -326,10 +343,14 @@ async function runUalVerification(): Promise<void> {
     return;
   }
   const stateIndex = stateIndexText ? Number(stateIndexText) : undefined;
+  if (stateIndex !== undefined && !Number.isSafeInteger(stateIndex)) {
+    showMessage("State index is too large.", "error");
+    return;
+  }
 
   setBusy(verifyUalButton, true, "Verifying…");
   try {
-    const publicNq = await file.text();
+    const publicNq = file ? await file.text() : payloadText.value;
     const privateRoots = privateRootsFile.files?.[0]
       ? await readPrivateRoots(privateRootsFile.files[0])
       : undefined;
@@ -339,7 +360,7 @@ async function runUalVerification(): Promise<void> {
       publicNq,
       rpcUrl: rpc,
       payloadSource: "file",
-      payloadPath: file.name,
+      payloadPath: file ? file.name : "pasted-payload.nq",
       ...(privateRoots ? { privateRoots } : {}),
       ...(stateIndex !== undefined ? { stateIndex } : {}),
     });
@@ -379,10 +400,15 @@ async function runFingerprint(): Promise<void> {
     return;
   }
   const stateIndex = stateIndexText ? Number(stateIndexText) : undefined;
+  if (stateIndex !== undefined && !Number.isSafeInteger(stateIndex)) {
+    showMessage("State index is too large.", "error");
+    return;
+  }
 
   setButtonBusy(runFingerprintButton, true, "Hashing and verifying…");
   try {
-    const digest = sha256Hex(new Uint8Array(await file.arrayBuffer()));
+    const buffer = await file.arrayBuffer();
+    const digest = await hashSha256Hex(buffer);
     const publicNq = await payload.text();
     const privateRoots = fpPrivateRootsFile.files?.[0]
       ? await readPrivateRoots(fpPrivateRootsFile.files[0])
@@ -400,7 +426,7 @@ async function runFingerprint(): Promise<void> {
 
     if (verdict.status !== "verified_on_chain") {
       renderVerdict(verdict);
-      showMessage("KA nije verified on-chain; fingerprint nije pretražen.", "error");
+      showMessage("KA was not verified on-chain; file fingerprint was not searched.", "error");
       return;
     }
 
@@ -505,21 +531,19 @@ function renderFingerprintResult(
   card.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-const C2PA_SAMPLE_URL = "https://reconize.me/corpus/files/untrusted-photo.jpg";
-
 async function loadC2paSample(): Promise<void> {
   hideMessage();
   setButtonBusy(loadC2paSampleButton, true, "Loading sample…");
   try {
-    const response = await fetch(C2PA_SAMPLE_URL);
+    const response = await fetch(new URL("./fixtures/c2pa-sample.jpg", document.baseURI));
     if (!response.ok) throw new Error(`Could not fetch the C2PA sample: HTTP ${response.status}`);
     const blob = await response.blob();
-    const file = new File([blob], "untrusted-photo.jpg", {
+    const file = new File([blob], "c2pa-sample.jpg", {
       type: blob.type || "image/jpeg",
     });
     await inspectC2paFile(
       file,
-      "untrusted-photo.jpg (public C2PA sample)",
+      "c2pa-sample.jpg (bundled C2PA sample)",
       c2paTrust.checked,
     );
   } catch (error) {
@@ -529,21 +553,34 @@ async function loadC2paSample(): Promise<void> {
   }
 }
 
+async function hashSha256Hex(buffer: ArrayBuffer): Promise<string> {
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
+    return bytesToHex(new Uint8Array(digest));
+  }
+  return sha256Hex(new Uint8Array(buffer));
+}
+
 async function inspectC2paFile(
   file: File,
   label: string,
   verifyTrust: boolean,
 ): Promise<void> {
+  const runId = ++c2paRunId;
   hideMessage();
   setButtonBusy(runC2paButton, true, "Reading C2PA…");
   try {
     const { inspectC2pa } = await import("./c2pa.js");
-    const result = await inspectC2pa(file, { verifyTrust });
-    renderC2paResult(result, label, verifyTrust);
+    const inspection = await inspectC2pa(file, { verifyTrust });
+    if (runId !== c2paRunId) return;
+    renderC2paResult(inspection, label, verifyTrust);
   } catch (error) {
+    if (runId !== c2paRunId) return;
     showMessage(error instanceof Error ? error.message : String(error), "error");
   } finally {
-    setButtonBusy(runC2paButton, false, "Inspect C2PA");
+    if (runId === c2paRunId) {
+      setButtonBusy(runC2paButton, false, "Inspect C2PA");
+    }
   }
 }
 
@@ -647,7 +684,10 @@ function renderC2paResult(
       item.className = "match";
       const labelNode = document.createElement("div");
       labelNode.className = "label";
-      labelNode.textContent = action.digitalSourceType?.includes("trainedAlgorithmic")
+      const sourceType = action.digitalSourceType ?? "";
+      const isAiSource =
+        /trainedAlgorithmic|algorithmicMedia|ai_generative/i.test(sourceType);
+      labelNode.textContent = isAiSource
         ? "Action · AI-generated source"
         : "Action";
       const value = document.createElement("div");
@@ -714,10 +754,13 @@ function c2paActions(manifest: { assertions?: Array<{ label?: string; data?: unk
   const actions: Array<{ action?: string; digitalSourceType?: string }> = [];
   for (const assertion of manifest?.assertions ?? []) {
     if (!String(assertion.label ?? "").includes("c2pa.actions")) continue;
+    if (!assertion.data || typeof assertion.data !== "object") continue;
     const data = assertion.data as {
       actions?: Array<{ action?: string; digitalSourceType?: string }>;
     };
-    actions.push(...(data.actions ?? []));
+    if (Array.isArray(data.actions)) {
+      actions.push(...data.actions);
+    }
   }
   return actions;
 }
@@ -747,8 +790,8 @@ async function loadSample(): Promise<void> {
   try {
     const response = await fetch(new URL("./fixtures/labstrail-ka-58.pack.zip", document.baseURI));
     if (!response.ok) throw new Error(`Could not fetch the sample pack: HTTP ${response.status}`);
-    loadPackBytes(new Uint8Array(await response.arrayBuffer()), "labstrail-ka-58.pack.zip");
     selectTab("pack");
+    loadPackBytes(new Uint8Array(await response.arrayBuffer()), "labstrail-ka-58.pack.zip");
   } catch (error) {
     showMessage(error instanceof Error ? error.message : String(error), "error");
   }
@@ -798,7 +841,11 @@ function renderVerdict(verdict: VerdictV1): void {
   addMeta(meta, "Timestamp", verdict.timestamp ?? "n/a");
   addMeta(meta, "Contract", verdict.contract_version ?? "n/a");
   addMeta(meta, "RPC", verdict.rpc_url ?? "none", true);
-  addMeta(meta, "Payload", `${verdict.payload.triple_count} triples · ${verdict.payload.blank_nodes_skolemized} blank nodes`);
+  addMeta(
+    meta,
+    "Payload",
+    `${verdict.payload.source} (${verdict.payload.path}) · ${verdict.payload.triple_count} triples · ${verdict.payload.blank_nodes_skolemized} blank nodes`,
+  );
   body.append(meta);
 
   const checks = document.createElement("div");
