@@ -10,8 +10,10 @@ It is built for auditors, developers, data publishers, and downstream applicatio
 
 > **Status:** Phase 0 complete. The core engine, CLI, web app, and `<verify-proof>` Web Component are an early implementation of Phases 1–2. The API is not stable yet.
 >
-> **Publishing note:** `@opendkg` is the intended npm scope for the OpenDKG
-> organization. Confirm registry ownership before the first npm publish.
+> **Demo preview:** The verifier runs locally from this checkout. npm
+> publication is intentionally deferred for now; no npm account or token is
+> needed to use or review the demo. The `@opendkg` npm scope is the intended
+> scope if publishing is resumed later.
 
 ---
 

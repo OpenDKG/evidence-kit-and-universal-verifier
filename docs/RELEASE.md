@@ -1,5 +1,9 @@
 # Release checklist
 
+> **Current decision:** publishing is deferred. This repository is a
+> demo/source preview. Do not publish npm packages until the OpenDKG npm scope
+> is confirmed and a release is explicitly approved.
+
 ## Before tagging
 
 - [ ] `pnpm install --frozen-lockfile`
