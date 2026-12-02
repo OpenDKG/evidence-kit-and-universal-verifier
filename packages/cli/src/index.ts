@@ -6,8 +6,10 @@ import {
   RpcClient,
   UalError,
   createPackZip,
+  digestCandidates,
   exitCodeForStatus,
   findDigestLiterals,
+  normalizeRoot,
   parseNQuads,
   parseUal,
   readOnChainState,
@@ -15,8 +17,10 @@ import {
   resolveOnChainKaId,
   sha256Hex,
   verify,
+  verifyChainAndContract,
 } from "@opendkg/evidence-core";
 import type {
+  UalCandidate,
   UalIdentity,
   VerdictV1,
   VerifyOptions,
@@ -201,16 +205,17 @@ function isCommand(value: string): value is Command {
 async function inspectUal(ual: string, values: CliValues): Promise<void> {
   const identity = parseUal(ual);
   if (!values.rpc) {
-    const output = inspectOutput(identity, null);
-    printJsonOrHuman(output, values.json, () => printInspect(identity, null));
+    const output = inspectOutput(identity, null, null);
+    printJsonOrHuman(output, values.json, () => printInspect(identity, null, null));
     return;
   }
 
   const client = new RpcClient(values.rpc);
-  const candidate = await resolveOnChainKaId(client, identity);
-  const state = await readOnChainState(client, identity.chain, candidate.kaId);
-  const output = inspectOutput(identity, state);
-  printJsonOrHuman(output, values.json, () => printInspect(identity, state));
+  const verified = await verifyChainAndContract(client, identity.chain);
+  const candidate = await resolveOnChainKaId(client, identity, verified);
+  const state = await readOnChainState(client, identity.chain, candidate.kaId, { verified });
+  const output = inspectOutput(identity, state, candidate);
+  printJsonOrHuman(output, values.json, () => printInspect(identity, state, candidate));
 }
 
 async function verifyUal(ual: string, values: CliValues): Promise<void> {
@@ -221,6 +226,7 @@ async function verifyUal(ual: string, values: CliValues): Promise<void> {
   if (values.rpc && values["expected-root"]) {
     failUsage("choose either --rpc or --expected-root, not both");
   }
+  const expectedRoot = values["expected-root"] ? parseExpectedRoot(values["expected-root"]) : undefined;
 
   const publicNq = await readText(values.payload);
   const privateRoots = values["private-roots"]
@@ -236,7 +242,7 @@ async function verifyUal(ual: string, values: CliValues): Promise<void> {
     payloadSource: "file",
     payloadPath: values.payload,
     ...(values.rpc ? { rpcUrl: values.rpc } : {}),
-    ...(values["expected-root"] ? { expectedRoot: values["expected-root"] } : {}),
+    ...(expectedRoot ? { expectedRoot } : {}),
     ...(privateRoots ? { privateRoots } : {}),
     ...(stateIndex !== undefined ? { stateIndex } : {}),
   };
@@ -303,8 +309,12 @@ async function packCreate(output: string, values: CliValues): Promise<void> {
 
   if (values.rpc) {
     const client = new RpcClient(values.rpc);
-    const candidate = await resolveOnChainKaId(client, identity);
-    const state = await readOnChainState(client, identity.chain, candidate.kaId);
+    const verified = await verifyChainAndContract(client, identity.chain);
+    const candidate = await resolveOnChainKaId(client, identity, verified);
+    const state = await readOnChainState(client, identity.chain, candidate.kaId, {
+      verified,
+      onlyAuthorForIndex: requestedStateIndex ?? "latest",
+    });
     stateIndex = requestedStateIndex ?? state.roots.length - 1;
     const selected = state.roots[stateIndex];
     if (!selected) {
@@ -322,7 +332,7 @@ async function packCreate(output: string, values: CliValues): Promise<void> {
     }
     kaId = candidate.kaId.toString();
   } else {
-    expectedRoot = values["expected-root"] as string;
+    expectedRoot = parseExpectedRoot(values["expected-root"] as string);
     if (values["expected-leaf-count"] === undefined) {
       failUsage("offline pack creation requires --expected-leaf-count <n>");
     }
@@ -339,7 +349,7 @@ async function packCreate(output: string, values: CliValues): Promise<void> {
     expected_leaf_count: expectedLeafCount,
     has_private: hasPrivate,
     created_at: values["created-at"] ?? new Date().toISOString(),
-    tool_version: "0.1.0",
+    tool_version: VERSION,
     ...(kaId ? { ka_id: kaId } : {}),
   };
 
@@ -405,6 +415,7 @@ async function fingerprint(ual: string, values: CliValues): Promise<void> {
   if (values.rpc && values["expected-root"]) {
     failUsage("choose either --rpc or --expected-root, not both");
   }
+  const expectedRoot = values["expected-root"] ? parseExpectedRoot(values["expected-root"]) : undefined;
 
   const fileBytes = new Uint8Array(await readFile(values.file));
   const digest = sha256Hex(fileBytes);
@@ -422,19 +433,21 @@ async function fingerprint(ual: string, values: CliValues): Promise<void> {
     payloadSource: "file",
     payloadPath: values.payload,
     ...(values.rpc ? { rpcUrl: values.rpc } : {}),
-    ...(values["expected-root"] ? { expectedRoot: values["expected-root"] } : {}),
+    ...(expectedRoot ? { expectedRoot } : {}),
     ...(privateRoots ? { privateRoots } : {}),
     ...(stateIndex !== undefined ? { stateIndex } : {}),
   });
 
-  const search = findDigestLiterals(parseNQuads(publicNq), digest);
   const searched = verdict.status === "verified_on_chain"
     || verdict.status === "local_root_match_offline";
+  const search = searched
+    ? findDigestLiterals(parseNQuads(publicNq), digest)
+    : { digest_hex: digest.replace(/^0x/, ""), candidates: digestCandidates(digest), matches: [] };
   const matches = searched ? search.matches : [];
   const warnings = [...verdict.warnings];
 
   if (!searched) {
-    warnings.push("KA was not verified on-chain; the fingerprint was not searched.");
+    warnings.push("KA was not verified; the fingerprint was not searched.");
   } else if (verdict.status === "local_root_match_offline") {
     warnings.push(
       "Fingerprint was searched in an offline-verified payload, not an on-chain KA.",
@@ -443,7 +456,7 @@ async function fingerprint(ual: string, values: CliValues): Promise<void> {
 
   if (searched && matches.length === 0) {
     warnings.push("Fingerprint literal was not found in the verified KA payload.");
-  } else {
+  } else if (searched && matches.length > 0) {
     warnings.push(
       "Fingerprint literal found in the verified KA payload. This does not prove the file is authentic.",
     );
@@ -509,6 +522,14 @@ async function readPrivateRoots(path: string): Promise<string[]> {
   return value as string[];
 }
 
+function parseExpectedRoot(value: string): string {
+  try {
+    return normalizeRoot(value);
+  } catch (error) {
+    failUsage(`--expected-root is invalid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 function parseStateIndex(value: string): number {
   if (!/^(0|[1-9][0-9]*)$/.test(value)) failUsage("--state-index must be a non-negative integer");
   const parsed = Number(value);
@@ -550,17 +571,21 @@ interface InspectOutput {
 function inspectOutput(
   identity: UalIdentity,
   state: Awaited<ReturnType<typeof readOnChainState>> | null,
+  resolved: UalCandidate | null,
 ): InspectOutput {
+  const activeMode = resolved?.mode ?? identity.mode;
+  const activeKaId = resolved?.kaId ?? identity.kaId;
+  const activeKaNumber = resolved ? resolved.kaNumber : identity.kaNumber;
   return {
     schema: "dkg-verify/inspect-ual/v1",
     ual: identity.ual,
     chain: identity.chainId,
     chain_name: identity.chain.name,
     evm_chain_id: identity.chain.evmChainId,
-    mode: identity.mode,
+    mode: activeMode,
     locator: identity.locator,
-    ka_id: identity.kaId.toString(),
-    ka_number: identity.kaNumber?.toString() ?? null,
+    ka_id: activeKaId.toString(),
+    ka_number: activeKaNumber?.toString() ?? null,
     legacy_ambiguous: identity.legacyAmbiguous,
     candidates: identity.candidates.map((candidate) => ({
       mode: candidate.mode,
@@ -592,13 +617,17 @@ function inspectOutput(
 function printInspect(
   identity: UalIdentity,
   state: Awaited<ReturnType<typeof readOnChainState>> | null,
+  resolved: UalCandidate | null,
 ): void {
+  const activeMode = resolved?.mode ?? identity.mode;
+  const activeKaId = resolved?.kaId ?? identity.kaId;
+  const activeKaNumber = resolved ? resolved.kaNumber : identity.kaNumber;
   console.log(`UAL:        ${identity.ual}`);
   console.log(`Chain:      ${identity.chain.name} (${identity.chainId}, EVM ${identity.chain.evmChainId})`);
-  console.log(`Mode:       ${identity.mode}${identity.legacyAmbiguous ? " (ambiguous locator)" : ""}`);
+  console.log(`Mode:       ${activeMode}${identity.legacyAmbiguous ? " (ambiguous locator)" : ""}`);
   console.log(`Locator:    ${identity.locator}`);
-  console.log(`KA id:      ${identity.kaId.toString()}`);
-  console.log(`KA number:  ${identity.kaNumber?.toString() ?? "n/a (legacy)"}`);
+  console.log(`KA id:      ${activeKaId.toString()}`);
+  console.log(`KA number:  ${activeKaNumber?.toString() ?? "n/a (legacy)"}`);
   console.log(`Contract:   ${identity.chain.dkgKnowledgeAssets} (expects 10.1.x)`);
   if (identity.legacyAmbiguous) {
     console.log("Candidates:");
