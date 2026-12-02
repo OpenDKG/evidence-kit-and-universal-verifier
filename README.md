@@ -249,7 +249,7 @@ Open the printed localhost URL, click **Load sample pack**, and press
 There is also a `<verify-proof>` component test page at `/component.html` after
 starting the demo.
 
-![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.jpg)
+![Demo verifying a real Base Sepolia Knowledge Asset on-chain](docs/media/demo-verified.png)
 
 Chrome and Firefox are both smoke-tested, including the UAL + payload mode,
 the `<verify-proof>` component, and a 390 px mobile layout. axe-core reports no

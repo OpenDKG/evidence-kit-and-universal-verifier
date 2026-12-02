@@ -1,49 +1,29 @@
 :root {
-  color-scheme: light dark;
-  --bg: #f6f8fb;
-  --bg-strong: #ffffff;
-  --fg: #14202b;
-  --muted: #5d6d7c;
-  --line: #dbe3ea;
-  --line-strong: #c4d0db;
-  --primary: #0d5c46;
-  --primary-fg: #f4fff9;
-  --primary-soft: #e2f3ea;
-  --blue: #1557a6;
-  --blue-soft: #e9f2ff;
-  --red: #a31818;
-  --red-soft: #fdecec;
-  --amber: #8a5a00;
-  --amber-soft: #fff4df;
-  --grey: #445466;
-  --grey-soft: #eef2f6;
-  --shadow: 0 18px 50px rgba(20, 32, 43, 0.08);
-  --radius: 18px;
+  color-scheme: dark;
+  --bg: #11100e;
+  --bg-strong: #181612;
+  --fg: #f5f3ee;
+  --muted: #9c9487;
+  --line: #2f2a22;
+  --line-strong: #4f4536;
+  --primary: #e5a93b;
+  --primary-bright: #f3c969;
+  --primary-fg: #141008;
+  --primary-soft: #2b2214;
+  --green: #34d399;
+  --green-soft: #132a20;
+  --blue: #60a5fa;
+  --blue-soft: #142235;
+  --red: #f87171;
+  --red-soft: #381920;
+  --amber: #f5b841;
+  --amber-soft: #332410;
+  --grey: #b8b1a6;
+  --grey-soft: #24211c;
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+  --radius: 16px;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1118;
-    --bg-strong: #111a23;
-    --fg: #e8eef4;
-    --muted: #96a6b5;
-    --line: #263442;
-    --line-strong: #354657;
-    --primary: #6ee7b7;
-    --primary-fg: #06251b;
-    --primary-soft: #102e24;
-    --blue: #8ec5ff;
-    --blue-soft: #112741;
-    --red: #ff9c9c;
-    --red-soft: #3a1717;
-    --amber: #f2c46d;
-    --amber-soft: #33270f;
-    --grey: #b7c4d0;
-    --grey-soft: #202b36;
-    --shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -112,12 +92,12 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .brand em { color: var(--muted); font-style: normal; font-weight: 550; }
 
 .brand-mark {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(135deg, var(--primary), var(--blue));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
-  transform: rotate(45deg);
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .tag {
@@ -310,7 +290,7 @@ input:focus {
 
 .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 .hint strong { font-weight: 700; }
-.green-text { color: var(--primary); }
+.green-text { color: var(--green); }
 .blue-text { color: var(--blue); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -396,7 +376,7 @@ input:focus {
   border-bottom: 1px solid var(--line);
 }
 
-.verdict.green .verdict-head { background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 16%, transparent), transparent); }
+.verdict.green .verdict-head { background: linear-gradient(180deg, color-mix(in srgb, var(--green) 16%, transparent), transparent); }
 .verdict.blue .verdict-head { background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 12%, transparent), transparent); }
 .verdict.red .verdict-head { background: linear-gradient(180deg, color-mix(in srgb, var(--red) 10%, transparent), transparent); }
 .verdict.amber .verdict-head { background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent); }
@@ -415,7 +395,7 @@ input:focus {
   color: var(--grey);
 }
 
-.verdict.green .status-pill { background: var(--primary-soft); color: var(--primary); }
+.verdict.green .status-pill { background: var(--green-soft); color: var(--green); }
 .verdict.blue .status-pill { background: var(--blue-soft); color: var(--blue); }
 .verdict.red .status-pill { background: var(--red-soft); color: var(--red); }
 .verdict.amber .status-pill { background: var(--amber-soft); color: var(--amber); }
@@ -472,7 +452,7 @@ input:focus {
   background: var(--bg);
 }
 
-.check.ok { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+.check.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
 .check.bad { color: var(--red); border-color: color-mix(in srgb, var(--red) 30%, transparent); }
 .check.skip { opacity: 0.7; }
 
