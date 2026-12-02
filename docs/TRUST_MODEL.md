@@ -52,7 +52,7 @@ The source is one of:
 - Proving that a statement was true before it was anchored.
 - Proving that a publisher is honest.
 - Replacing a DKG node, a block explorer, or a legal audit.
-- C2PA trust-list decisions in the MVP.
+- Default C2PA trust-list decisions (Phase 3 trust-list evaluation is opt-in and off by default).
 
 ## Display rules
 

@@ -38,7 +38,7 @@ asset paths, so a project subpath works.
 - RPC endpoints must allow browser `POST` requests from the deployment origin.
 - `pack-url`, `payload-url`, and `private-roots-url` must allow `GET` from the
   deployment origin.
-- HTTPS is required for any future Web Crypto / C2PA features.
+- HTTPS (or `localhost`) is required for Web Crypto SHA-256, C2PA WASM, and ES module loading (opening `dist/index.html` directly over `file://` is blocked by browser CORS on `<script type="module">`; serve `apps/demo/dist` via any static HTTP server or GitHub Pages).
 
 ## Trust boundary
 

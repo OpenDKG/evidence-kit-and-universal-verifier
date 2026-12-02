@@ -8,7 +8,7 @@ Evidence Kit & Universal Verifier is an open-source toolkit for answering one na
 
 It is built for auditors, developers, data publishers, and downstream applications that need to check **byte integrity and provenance** without running a DKG node, without uploading private data to a server, and without trusting a vendor's verification page.
 
-> **Status:** Phase 0 complete. The core engine, CLI, web app, and `<verify-proof>` Web Component are an early implementation of Phases 1–2. The API is not stable yet.
+> **Status:** Phases 0–3 implemented (core engine, CLI, static web app, `<verify-proof>` Web Component, file fingerprint matching, and lazy-loaded C2PA viewer). The API is not stable yet.
 >
 > **Demo preview:** The verifier runs locally from this checkout. npm
 > publication is intentionally deferred for now; no npm account or token is
@@ -164,14 +164,11 @@ Safety limits: at most 20 entries, at most 25 MB decompressed, no path traversal
 ```text
 evidence-kit-and-universal-verifier/
   packages/
-    core/             # @opendkg/evidence-core
+    core/             # @opendkg/evidence-core (includes test/vectors, test/fixtures, spikes)
     cli/              # dkg-verify
     verify-proof/     # <verify-proof> Web Component
   apps/
     demo/             # static zero-install web app
-  test/
-    vectors/          # golden vectors generated from pinned DKG code
-    fixtures/         # synthetic and real KA fixtures
   docs/
     PROTOCOL_NOTES.md
     TRUST_MODEL.md
@@ -180,7 +177,6 @@ evidence-kit-and-universal-verifier/
     ACCESSIBILITY.md
     DEPLOY.md
     RELEASE.md
-  spikes/             # Phase 0 browser bundling spike
   .github/workflows/  # CI and manual live chain check
 ```
 
@@ -256,7 +252,7 @@ pnpm verify:live          # verify all real fixtures against Base Sepolia
 
 - **Phase 0** — protocol audit, golden vectors, browser bundling spike, real KA reproductions. **Complete.**
 - **Phase 1** — `@opendkg/evidence-core` + `dkg-verify` CLI. **Exit gate closed: live 5/5 KAs, 24+ tamper variants, ZIP guards, ABI/deployment parity, JSON Schema.**
-- **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; Firefox, UAL + payload, mobile, history, and zero-upload audited. Accessibility and static deployment remain.**
+- **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; Firefox, UAL + payload, mobile, history, accessibility (`axe-core`), and zero-upload audited. Static deployment guide ready.**
 - **Phase 3** — optional C2PA content-credentials viewer and local PDF/file fingerprint matching. **File fingerprint core, CLI, and demo tab; C2PA viewer with optional official trust-list evaluation. Custom anchors and TSA trust remain.**
 
 The architecture is deliberately protocol-adapter shaped: DKG V10 is the first complete adapter. Additional evidence formats are out of scope until the DKG MVP ships cleanly.
