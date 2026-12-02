@@ -39,8 +39,14 @@ export {
   encodeWord,
   readOnChainState,
   resolveOnChainKaId,
+  verifyChainAndContract,
 } from "./rpc.js";
-export type { MerkleRootRecord, RpcClientOptions } from "./rpc.js";
+export type {
+  MerkleRootRecord,
+  ReadOnChainStateOptions,
+  RpcClientOptions,
+  VerifiedChainContract,
+} from "./rpc.js";
 export {
   InvalidRootError,
   SENTINEL_NO_PRIVATE_V10,

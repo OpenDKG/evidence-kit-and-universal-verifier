@@ -55,4 +55,17 @@ describe("parseNQuads", () => {
     expect(() => parseNQuads('<http://e/s> <http://e/p> "x" <http://e/g> <http://e/g2> .\n'))
       .toThrowError(/expected 3 or 4 terms/);
   });
+
+  it("accepts tab-separated N-Quads terms", () => {
+    const quads = parseNQuads('<http://e/s>\t<http://e/p>\t"tabbed"@en\t.\n');
+    expect(quads).toHaveLength(1);
+    expect(quads[0]?.object).toBe('"tabbed"@en');
+  });
+
+  it("fails closed on unterminated literals, trailing garbage, and empty terms", () => {
+    expect(() => parseNQuads('<http://e/s> <http://e/p> "unclosed .\n')).toThrowError(NQuadsParseError);
+    expect(() => parseNQuads('<http://e/s> <http://e/p> <http://e/o> garbage .\n')).toThrowError(NQuadsParseError);
+    expect(() => parseNQuads('<> <http://e/p> "x" .\n')).toThrowError(NQuadsParseError);
+    expect(() => parseNQuads('_: <http://e/p> "x" .\n')).toThrowError(NQuadsParseError);
+  });
 });

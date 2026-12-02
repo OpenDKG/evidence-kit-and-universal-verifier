@@ -37,12 +37,14 @@ describe("digest fingerprint", () => {
     expect(candidates).toContainEqual({ format: "base64url", value: HELLO_BASE64URL });
   });
 
-  it("finds a digest in hex, sha256:hex, base64, and base64url literals", () => {
+  it("finds a digest in hex, 0x-hex, sha256:hex, base64, base64url, and W3C SRI literals", () => {
     for (const literal of [
       HELLO_DIGEST,
+      `0x${HELLO_DIGEST}`,
       `sha256:${HELLO_DIGEST}`,
       HELLO_BASE64,
       HELLO_BASE64URL,
+      `sha256-${HELLO_BASE64}`,
       `sha256-${HELLO_BASE64URL}`,
     ]) {
       const result = findDigestLiterals([quad(`"${literal}"`)], HELLO_DIGEST);

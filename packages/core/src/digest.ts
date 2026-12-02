@@ -4,12 +4,14 @@ import type { Quad } from "./types.js";
 
 export type DigestFormat =
   | "hex"
+  | "0x-hex"
   | "sha256-hex"
   | "base64"
   | "base64url"
   | "sha256-base64"
   | "sha256-base64url"
-  | "sha256-sri";
+  | "sha256-sri"
+  | "sha256-sri-url";
 
 export interface DigestCandidate {
   format: DigestFormat;
@@ -41,12 +43,14 @@ export function digestCandidates(rawDigest: string): DigestCandidate[] {
   const base64url = base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   return [
     { format: "hex", value: hex },
+    { format: "0x-hex", value: `0x${hex}` },
     { format: "sha256-hex", value: `sha256:${hex}` },
     { format: "base64", value: base64 },
     { format: "base64url", value: base64url },
     { format: "sha256-base64", value: `sha256:${base64}` },
     { format: "sha256-base64url", value: `sha256:${base64url}` },
-    { format: "sha256-sri", value: `sha256-${base64url}` },
+    { format: "sha256-sri", value: `sha256-${base64}` },
+    { format: "sha256-sri-url", value: `sha256-${base64url}` },
   ];
 }
 
@@ -62,14 +66,14 @@ export function findDigestLiterals(
 ): DigestSearchResult {
   const digestHex = normalizeDigestHex(rawDigest);
   const candidates = digestCandidates(digestHex);
-  const hexCandidates = new Set(
+  const hexCandidates = new Map<string, DigestFormat>(
     candidates
-      .filter((candidate) => candidate.format === "hex" || candidate.format === "sha256-hex")
-      .map((candidate) => candidate.value.toLowerCase()),
+      .filter((candidate) => candidate.format === "hex" || candidate.format === "0x-hex" || candidate.format === "sha256-hex")
+      .map((candidate) => [candidate.value.toLowerCase(), candidate.format]),
   );
   const exactCandidates = new Map(
     candidates
-      .filter((candidate) => candidate.format !== "hex" && candidate.format !== "sha256-hex")
+      .filter((candidate) => candidate.format !== "hex" && candidate.format !== "0x-hex" && candidate.format !== "sha256-hex")
       .map((candidate) => [candidate.value, candidate.format]),
   );
 
@@ -79,12 +83,7 @@ export function findDigestLiterals(
     if (literal === null) continue;
 
     const lower = literal.toLowerCase();
-    let format: DigestFormat | undefined;
-    if (hexCandidates.has(lower)) {
-      format = lower.startsWith("sha256:") ? "sha256-hex" : "hex";
-    } else {
-      format = exactCandidates.get(literal);
-    }
+    const format = hexCandidates.get(lower) ?? exactCandidates.get(literal);
     if (!format) continue;
 
     matches.push({

@@ -7,6 +7,7 @@ import {
   UnsupportedContractVersionError,
   readOnChainState,
   resolveOnChainKaId,
+  verifyChainAndContract,
 } from "./rpc.js";
 import { computeRoots, normalizeRoot, rootsEqual } from "./dkg/hash.js";
 import { skolemizeKnowledgeAssetParts, SkolemizationError } from "./dkg/skolemize.js";
@@ -63,6 +64,36 @@ export async function verify(options: VerifyOptions): Promise<VerdictV1> {
 
   const chain = identity.chain;
   let resolvedKaNumber = identity.kaNumber;
+
+  const manifestStateIndex = options.manifest?.state_index;
+  if (
+    options.stateIndex !== undefined &&
+    manifestStateIndex !== undefined &&
+    options.stateIndex !== manifestStateIndex
+  ) {
+    throw new ConflictingStateIndexError(options.stateIndex, manifestStateIndex);
+  }
+
+  if (options.manifest && options.manifest.chain !== identity.chainId) {
+    return makeVerdict({
+      mode,
+      options,
+      payloadSource,
+      payloadPath,
+      status: "content_mismatch",
+      chain: identity.chainId,
+      kaId: identity.kaId.toString(),
+      kaNumber: resolvedKaNumber?.toString() ?? null,
+      checks: checksWith({
+        ual_parse: { ok: true },
+        payload_hash: payloadHashCheck(options),
+        ...offlineChecks(mode),
+      }),
+      warnings: [
+        `Manifest chain (${options.manifest.chain}) does not match UAL chain (${identity.chainId}).`,
+      ],
+    });
+  }
 
   if (identity.legacyAmbiguous) {
     warnings.push(
@@ -162,7 +193,35 @@ export async function verify(options: VerifyOptions): Promise<VerdictV1> {
   };
 
   let state: OnChainState | null = null;
-  let resolvedKaId = options.kaId ? parseKaIdOverride(options.kaId) : identity.kaId;
+  let resolvedKaId: bigint;
+  if (options.kaId) {
+    try {
+      resolvedKaId = parseKaIdOverride(options.kaId);
+    } catch (error) {
+      return makeVerdict({
+        mode,
+        options,
+        payloadSource,
+        payloadPath,
+        status: "invalid_ual",
+        chain: identity.chainId,
+        kaId: null,
+        kaNumber: resolvedKaNumber?.toString() ?? null,
+        checks: checksWith({
+          ual_parse: { ok: false, detail: "InvalidKaIdOverride" },
+          ...offlineChecks(mode),
+        }),
+        warnings: [...warnings, error instanceof Error ? error.message : String(error)],
+        payload: payloadInfo,
+      });
+    }
+    const matchingCandidate = identity.candidates.find((c) => c.kaId === resolvedKaId);
+    if (matchingCandidate) {
+      resolvedKaNumber = matchingCandidate.kaNumber;
+    }
+  } else {
+    resolvedKaId = identity.kaId;
+  }
   let stateIndex: number | null = null;
   let isLatest: boolean | null = null;
   let expectedRoot: string;
@@ -180,11 +239,18 @@ export async function verify(options: VerifyOptions): Promise<VerdictV1> {
       ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
     });
 
+    const targetAuthorIndex = options.stateIndex ?? manifestStateIndex ?? "latest";
     try {
-      const candidate = await resolveOnChainKaId(client, identity);
-      resolvedKaId = candidate.kaId;
-      resolvedKaNumber = candidate.kaNumber;
-      state = await readOnChainState(client, chain, resolvedKaId);
+      const verified = await verifyChainAndContract(client, chain);
+      if (!options.kaId) {
+        const candidate = await resolveOnChainKaId(client, identity, verified);
+        resolvedKaId = candidate.kaId;
+        resolvedKaNumber = candidate.kaNumber;
+      }
+      state = await readOnChainState(client, chain, resolvedKaId, {
+        verified,
+        onlyAuthorForIndex: targetAuthorIndex,
+      });
     } catch (error) {
       const mapped = mapOnChainError(error, identity);
       return makeVerdict({
@@ -204,21 +270,13 @@ export async function verify(options: VerifyOptions): Promise<VerdictV1> {
         }),
         warnings: [...warnings, mapped.detail],
         payload: payloadInfo,
+        contractVersion: mapped.resolvedContractVersion,
         rpcUrl: options.rpcUrl,
       });
     }
 
     contractVersion = state.contractVersion;
     rpcUrl = state.rpcUrl;
-
-    const manifestStateIndex = options.manifest?.state_index;
-    if (
-      options.stateIndex !== undefined &&
-      manifestStateIndex !== undefined &&
-      options.stateIndex !== manifestStateIndex
-    ) {
-      throw new ConflictingStateIndexError(options.stateIndex, manifestStateIndex);
-    }
 
     const requestedIndex = options.stateIndex ?? manifestStateIndex ?? state.roots.length - 1;
     if (requestedIndex < 0 || requestedIndex >= state.roots.length) {
@@ -450,6 +508,7 @@ export async function verify(options: VerifyOptions): Promise<VerdictV1> {
 
 function inferMode(options: VerifyOptions): VerificationMode {
   if (options.rpcUrl) return "on_chain";
+  if (options.expectedRoot) return "offline_expected_root";
   if (options.manifest) return "offline_pack";
   return "offline_expected_root";
 }
@@ -461,7 +520,12 @@ function verifiedStatusFor(mode: VerificationMode): VerdictStatus {
 }
 
 function offlineChecks(mode: VerificationMode): Pick<VerdictChecks, "contract_version" | "on_chain_root"> {
-  if (mode === "on_chain") return { contract_version: SKIPPED_OFFLINE, on_chain_root: SKIPPED_OFFLINE };
+  if (mode === "on_chain") {
+    return {
+      contract_version: { ok: null, detail: "not_evaluated" },
+      on_chain_root: { ok: null, detail: "not_evaluated" },
+    };
+  }
   return { contract_version: SKIPPED_OFFLINE, on_chain_root: SKIPPED_OFFLINE };
 }
 
@@ -503,19 +567,23 @@ function parseKaIdOverride(value: string): bigint {
 
 function mapOnChainError(
   error: unknown,
-  identity: UalIdentity,
+  _identity: UalIdentity,
 ): {
   status: VerdictStatus;
   detail: string;
   contractVersion: CheckResult;
   onChainRoot: CheckResult;
+  resolvedContractVersion: string | null;
 } {
   if (error instanceof NotFoundOnChainError) {
     return {
       status: "not_found_on_chain",
       detail: error.message,
-      contractVersion: { ok: null, detail: "not_reached" },
+      contractVersion: error.contractVersion
+        ? { ok: true }
+        : { ok: null, detail: "not_reached" },
       onChainRoot: { ok: false, detail: "not_found" },
+      resolvedContractVersion: error.contractVersion,
     };
   }
   if (error instanceof UnsupportedContractVersionError) {
@@ -524,14 +592,18 @@ function mapOnChainError(
       detail: error.message,
       contractVersion: { ok: false, detail: error.version },
       onChainRoot: { ok: null, detail: "skipped_unsupported_version" },
+      resolvedContractVersion: error.version,
     };
   }
   if (error instanceof AmbiguousUalError) {
     return {
       status: "invalid_ual",
       detail: error.message,
-      contractVersion: { ok: null, detail: "not_reached" },
+      contractVersion: error.contractVersion
+        ? { ok: true }
+        : { ok: null, detail: "not_reached" },
       onChainRoot: { ok: null, detail: "ambiguous_ual" },
+      resolvedContractVersion: error.contractVersion,
     };
   }
   if (error instanceof ChainMismatchError) {
@@ -540,6 +612,7 @@ function mapOnChainError(
       detail: error.message,
       contractVersion: { ok: null, detail: "not_reached" },
       onChainRoot: { ok: null, detail: "chain_mismatch" },
+      resolvedContractVersion: null,
     };
   }
   if (error instanceof RpcError) {
@@ -548,6 +621,7 @@ function mapOnChainError(
       detail: error.message,
       contractVersion: { ok: null, detail: "rpc_error" },
       onChainRoot: { ok: null, detail: "rpc_error" },
+      resolvedContractVersion: null,
     };
   }
   return {
@@ -555,6 +629,7 @@ function mapOnChainError(
     detail: `On-chain verification failed: ${error instanceof Error ? error.message : String(error)}`,
     contractVersion: { ok: null, detail: "rpc_error" },
     onChainRoot: { ok: null, detail: "rpc_error" },
+    resolvedContractVersion: null,
   };
 }
 

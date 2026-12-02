@@ -36,17 +36,23 @@ export class UnsupportedContractVersionError extends RpcError {
 }
 
 export class NotFoundOnChainError extends RpcError {
-  constructor(kaId: bigint) {
+  readonly contractVersion: string | null;
+
+  constructor(kaId: bigint, contractVersion: string | null = null) {
     super("NotFoundOnChain", `No Merkle root is stored for KA id ${kaId.toString()}`);
+    this.contractVersion = contractVersion;
   }
 }
 
 export class AmbiguousUalError extends RpcError {
-  constructor(ual: string) {
+  readonly contractVersion: string | null;
+
+  constructor(ual: string, contractVersion: string | null = null) {
     super(
       "AmbiguousUal",
       `UAL ${ual} addresses the legacy storage contract and matches both a legacy and a rootless KA; refusing to guess`,
     );
+    this.contractVersion = contractVersion;
   }
 }
 
@@ -81,33 +87,38 @@ export class RpcClient {
   async request(method: string, params: unknown[]): Promise<unknown> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
-    let response: Response;
-    try {
-      response = await this.fetchImpl(this.url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: this.nextId++, method, params }),
-        signal: controller.signal,
-      });
-    } catch (cause) {
-      throw new RpcError(
-        "RpcNetworkError",
-        `RPC request failed: ${cause instanceof Error ? cause.message : String(cause)}`,
-        { cause },
-      );
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (!response.ok) {
-      throw new RpcError("RpcHttpError", `RPC returned HTTP ${response.status}`);
-    }
-
     let body: unknown;
     try {
-      body = await response.json();
-    } catch (cause) {
-      throw new RpcError("RpcInvalidJson", "RPC returned invalid JSON", { cause });
+      let response: Response;
+      try {
+        response = await this.fetchImpl(this.url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: this.nextId++, method, params }),
+          signal: controller.signal,
+        });
+      } catch (cause) {
+        throw new RpcError(
+          "RpcNetworkError",
+          `RPC request failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+          { cause },
+        );
+      }
+
+      if (!response.ok) {
+        throw new RpcError("RpcHttpError", `RPC returned HTTP ${response.status}`);
+      }
+
+      try {
+        body = await response.json();
+      } catch (cause) {
+        if (controller.signal.aborted) {
+          throw new RpcError("RpcNetworkError", "RPC response body timed out", { cause });
+        }
+        throw new RpcError("RpcInvalidJson", "RPC returned invalid JSON", { cause });
+      }
+    } finally {
+      clearTimeout(timeout);
     }
 
     if (!body || typeof body !== "object") {
@@ -195,8 +206,12 @@ function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
+const MAX_UINT256 = (1n << 256n) - 1n;
+
 export function encodeWord(value: bigint): string {
-  if (value < 0n) throw new RangeError("ABI uint256 cannot encode a negative value");
+  if (value < 0n || value > MAX_UINT256) {
+    throw new RangeError("ABI uint256 value is out of range");
+  }
   return value.toString(16).padStart(64, "0");
 }
 
@@ -259,7 +274,7 @@ function decodeMerkleRootArray(hex: string): MerkleRootRecord[] {
   for (let i = 0; i < length; i++) {
     const base = offset + 64 + i * 192;
     const publisher = `0x${data.slice(base + 24, base + 64)}`.toLowerCase();
-    const root = `0x${data.slice(base + 64, base + 128)}`;
+    const root = `0x${data.slice(base + 64, base + 128)}`.toLowerCase();
     const timestamp = BigInt(`0x${data.slice(base + 128, base + 192)}`);
     roots.push({ publisher, root, timestamp });
   }
@@ -273,11 +288,24 @@ function timestampToIso(timestamp: bigint): string | null {
   return new Date(millis).toISOString();
 }
 
-export async function readOnChainState(
+export interface VerifiedChainContract {
+  evmChainId: number;
+  contractVersion: string;
+}
+
+export interface ReadOnChainStateOptions {
+  verified?: VerifiedChainContract;
+  /**
+   * When set, only fetch `getMerkleRootAuthorByIndex` for this index (or `"latest"`),
+   * avoiding N+1 RPC calls for long histories during single-state verification.
+   */
+  onlyAuthorForIndex?: number | "latest";
+}
+
+export async function verifyChainAndContract(
   client: RpcClient,
   chain: ChainConfig,
-  kaId: bigint,
-): Promise<OnChainState> {
+): Promise<VerifiedChainContract> {
   const actualChainId = await client.ethChainId();
   if (actualChainId !== chain.evmChainId) {
     throw new ChainMismatchError(chain.evmChainId, actualChainId);
@@ -288,31 +316,65 @@ export async function readOnChainState(
     throw new UnsupportedContractVersionError(contractVersion);
   }
 
+  return { evmChainId: actualChainId, contractVersion };
+}
+
+export async function readOnChainState(
+  client: RpcClient,
+  chain: ChainConfig,
+  kaId: bigint,
+  options: ReadOnChainStateOptions = {},
+): Promise<OnChainState> {
+  const { evmChainId: actualChainId, contractVersion } =
+    options.verified ?? (await verifyChainAndContract(client, chain));
+
   const records = await client.getMerkleRoots(chain.dkgKnowledgeAssets, kaId);
   if (records.length === 0) {
-    throw new NotFoundOnChainError(kaId);
+    throw new NotFoundOnChainError(kaId, contractVersion);
   }
 
   const latestLeafCount = await client.getMerkleLeafCount(chain.dkgKnowledgeAssets, kaId);
-  const roots: OnChainRoot[] = [];
+  const targetAuthorIndex =
+    options.onlyAuthorForIndex === "latest"
+      ? records.length - 1
+      : typeof options.onlyAuthorForIndex === "number"
+        ? options.onlyAuthorForIndex
+        : null;
 
-  for (let index = 0; index < records.length; index++) {
-    const record = records[index] as MerkleRootRecord;
-    const authorAddress = await client.getMerkleRootAuthorByIndex(
-      chain.dkgKnowledgeAssets,
-      kaId,
-      index,
-    );
-    const author = authorAddress === ZERO_ADDRESS ? null : authorAddress;
-    roots.push({
-      index,
-      root: record.root,
-      publisher: record.publisher,
-      author,
-      timestamp: timestampToIso(record.timestamp),
-      leafCount: index === records.length - 1 ? latestLeafCount : null,
-    });
+  const authors: (string | null)[] = new Array(records.length).fill(null);
+  if (targetAuthorIndex !== null) {
+    if (targetAuthorIndex >= 0 && targetAuthorIndex < records.length) {
+      const authorAddress = await client.getMerkleRootAuthorByIndex(
+        chain.dkgKnowledgeAssets,
+        kaId,
+        targetAuthorIndex,
+      );
+      authors[targetAuthorIndex] = authorAddress === ZERO_ADDRESS ? null : authorAddress;
+    }
+  } else {
+    const batchSize = 8;
+    for (let start = 0; start < records.length; start += batchSize) {
+      const end = Math.min(start + batchSize, records.length);
+      const batch = await Promise.all(
+        Array.from({ length: end - start }, (_, offset) =>
+          client.getMerkleRootAuthorByIndex(chain.dkgKnowledgeAssets, kaId, start + offset),
+        ),
+      );
+      for (let offset = 0; offset < batch.length; offset++) {
+        const addr = batch[offset] as string;
+        authors[start + offset] = addr === ZERO_ADDRESS ? null : addr;
+      }
+    }
   }
+
+  const roots: OnChainRoot[] = records.map((record, index) => ({
+    index,
+    root: record.root,
+    publisher: record.publisher,
+    author: authors[index] ?? null,
+    timestamp: timestampToIso(record.timestamp),
+    leafCount: index === records.length - 1 ? latestLeafCount : null,
+  }));
 
   return {
     chainId: chain.chainId,
@@ -333,10 +395,13 @@ export async function readOnChainState(
 export async function resolveOnChainKaId(
   client: RpcClient,
   identity: UalIdentity,
+  verified?: VerifiedChainContract,
 ): Promise<UalCandidate> {
   if (!identity.legacyAmbiguous || identity.candidates.length === 1) {
     return identity.candidates[0] as UalCandidate;
   }
+
+  const checked = verified ?? (await verifyChainAndContract(client, identity.chain));
 
   const matches: UalCandidate[] = [];
   for (const candidate of identity.candidates) {
@@ -345,10 +410,10 @@ export async function resolveOnChainKaId(
   }
 
   if (matches.length === 0) {
-    throw new NotFoundOnChainError(identity.kaId);
+    throw new NotFoundOnChainError(identity.kaId, checked.contractVersion);
   }
   if (matches.length > 1) {
-    throw new AmbiguousUalError(identity.ual);
+    throw new AmbiguousUalError(identity.ual, checked.contractVersion);
   }
   return matches[0] as UalCandidate;
 }

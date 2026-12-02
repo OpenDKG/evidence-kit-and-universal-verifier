@@ -41,7 +41,7 @@ export function parseNQuads(text: string): Quad[] {
       throw new NQuadsParseError(index + 1, "empty statement");
     }
 
-    const parts = splitNQuadLine(body);
+    const parts = splitNQuadLine(body, index + 1);
     if (parts.length < 3 || parts.length > 4) {
       throw new NQuadsParseError(index + 1, `expected 3 or 4 terms, found ${parts.length}`);
     }
@@ -86,11 +86,11 @@ export function countBlankNodes(quads: readonly Quad[]): number {
 }
 
 function isIri(value: string): boolean {
-  return value.startsWith("<") && value.endsWith(">") && value.length >= 2;
+  return value.startsWith("<") && value.endsWith(">") && value.length > 2;
 }
 
 function isBlankNode(value: string): boolean {
-  return value.startsWith("_:");
+  return value.startsWith("_:") && value.length > 2;
 }
 
 function isResource(value: string, allowBlankNode: boolean): boolean {
@@ -101,53 +101,87 @@ function stripAngleBrackets(value: string): string {
   return value.startsWith("<") && value.endsWith(">") ? value.slice(1, -1) : value;
 }
 
-function splitNQuadLine(line: string): string[] {
+function isWs(ch: string | undefined): boolean {
+  return ch === " " || ch === "\t";
+}
+
+function splitNQuadLine(line: string, lineNumber: number): string[] {
   const parts: string[] = [];
   let i = 0;
 
   while (i < line.length) {
-    while (i < line.length && line[i] === " ") i++;
+    while (i < line.length && isWs(line[i])) i++;
     if (i >= line.length) break;
 
     if (line[i] === "<") {
-      const end = line.indexOf(">", i);
-      if (end === -1) break;
+      const end = line.indexOf(">", i + 1);
+      if (end === -1) {
+        throw new NQuadsParseError(lineNumber, "unterminated IRI");
+      }
       parts.push(line.slice(i, end + 1));
       i = end + 1;
+      if (i < line.length && !isWs(line[i])) {
+        throw new NQuadsParseError(lineNumber, "expected whitespace after IRI");
+      }
     } else if (line[i] === '"') {
       let j = i + 1;
+      let closed = false;
       while (j < line.length) {
         if (line[j] === "\\") {
+          if (j + 1 >= line.length) {
+            throw new NQuadsParseError(lineNumber, "dangling escape in string literal");
+          }
           j += 2;
           continue;
         }
         if (line[j] === '"') {
+          closed = true;
           j++;
           if (line[j] === "@") {
-            while (j < line.length && line[j] !== " ") j++;
+            const langStart = j + 1;
+            j++;
+            while (j < line.length && !isWs(line[j])) j++;
+            if (j === langStart) {
+              throw new NQuadsParseError(lineNumber, "empty language tag");
+            }
           } else if (line[j] === "^" && line[j + 1] === "^") {
             j += 2;
             if (line[j] === "<") {
-              const end = line.indexOf(">", j);
-              if (end === -1) break;
+              const end = line.indexOf(">", j + 1);
+              if (end === -1) {
+                throw new NQuadsParseError(lineNumber, "unterminated datatype IRI");
+              }
+              if (end === j + 1) {
+                throw new NQuadsParseError(lineNumber, "empty datatype IRI");
+              }
               j = end + 1;
             } else {
-              while (j < line.length && line[j] !== " ") j++;
+              throw new NQuadsParseError(lineNumber, "literal datatype must be an IRI");
             }
           }
           break;
         }
         j++;
       }
+      if (!closed) {
+        throw new NQuadsParseError(lineNumber, "unterminated string literal");
+      }
+      if (j < line.length && !isWs(line[j])) {
+        throw new NQuadsParseError(lineNumber, "expected whitespace after literal");
+      }
       parts.push(line.slice(i, j));
       i = j;
     } else if (line[i] === "_") {
       let j = i;
-      while (j < line.length && line[j] !== " ") j++;
-      parts.push(line.slice(i, j));
+      while (j < line.length && !isWs(line[j])) j++;
+      const token = line.slice(i, j);
+      if (!isBlankNode(token)) {
+        throw new NQuadsParseError(lineNumber, "invalid blank node");
+      }
+      parts.push(token);
       i = j;
     } else {
-      break;
+      throw new NQuadsParseError(lineNumber, `unexpected token starting with '${line[i]}'`);
     }
   }
 

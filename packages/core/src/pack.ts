@@ -1,5 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { inflateSync, strToU8, zipSync } from "fflate";
+import { Inflate, strToU8, zipSync } from "fflate";
 import { bytesToHex, hexToBytes32 } from "./dkg/hash.js";
 import type { PackContents, PackManifest } from "./types.js";
 
@@ -40,6 +40,7 @@ export class PackError extends Error {
 interface ZipEntry {
   name: string;
   method: number;
+  crc32: number;
   compressedSize: number;
   uncompressedSize: number;
   localHeaderOffset: number;
@@ -180,10 +181,16 @@ function readZipEntries(zipBytes: Uint8Array): Map<string, Uint8Array> {
 
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
   const eocdOffset = findEocd(view);
+  const diskNumber = view.getUint16(eocdOffset + 4, true);
+  const cdStartDisk = view.getUint16(eocdOffset + 6, true);
+  const entriesOnDisk = view.getUint16(eocdOffset + 8, true);
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   const centralDirectorySize = view.getUint32(eocdOffset + 12, true);
   const centralDirectoryOffset = view.getUint32(eocdOffset + 16, true);
 
+  if (diskNumber !== 0 || cdStartDisk !== 0 || entriesOnDisk !== totalEntries) {
+    throw new PackError("UnsupportedZip", "multi-disk ZIP archives are not supported");
+  }
   if (totalEntries === 0xffff || centralDirectorySize === 0xffffffff || centralDirectoryOffset === 0xffffffff) {
     throw new PackError("UnsupportedZip", "ZIP64 archives are not supported");
   }
@@ -210,6 +217,7 @@ function readZipEntries(zipBytes: Uint8Array): Map<string, Uint8Array> {
     const versionMadeBy = view.getUint16(offset + 4, true);
     const flags = view.getUint16(offset + 8, true);
     const method = view.getUint16(offset + 10, true);
+    const crc32 = view.getUint32(offset + 16, true);
     const compressedSize = view.getUint32(offset + 20, true);
     const uncompressedSize = view.getUint32(offset + 24, true);
     const nameLength = view.getUint16(offset + 28, true);
@@ -232,30 +240,30 @@ function readZipEntries(zipBytes: Uint8Array): Map<string, Uint8Array> {
     }
 
     const name = decodeUtf8(zipBytes.subarray(nameStart, nameEnd), "ZIP entry name");
-    const isDirectory = name.endsWith("/");
     const isSymlink = (versionMadeBy >> 8) === 3 && ((externalAttributes >>> 16) & 0xf000) === 0xa000;
 
-    if (!isDirectory && isSymlink) {
+    if (isSymlink) {
       throw new PackError("UnsafeZipEntry", `pack.zip contains symlink ${name}`);
     }
-    if (!isDirectory) {
-      validateEntryName(name);
-      if (seenNames.has(name)) {
-        throw new PackError("DuplicateZipEntry", `pack.zip contains duplicate entry ${name}`);
-      }
-      seenNames.add(name);
-      if (method !== 0 && method !== 8) {
-        throw new PackError("UnsupportedZip", `ZIP compression method ${method} is not supported`);
-      }
-      totalUncompressed += uncompressedSize;
-      if (totalUncompressed > PACK_LIMITS.maxTotalUncompressedBytes) {
-        throw new PackError(
-          "ZipLimitExceeded",
-          `pack.zip exceeds the ${PACK_LIMITS.maxTotalUncompressedBytes} byte decompressed limit`,
-        );
-      }
-      entries.push({ name, method, compressedSize, uncompressedSize, localHeaderOffset });
+    if (name.endsWith("/")) {
+      throw new PackError("UnsafeZipEntry", `pack.zip entries must be flat files, found directory ${name}`);
     }
+    validateEntryName(name);
+    if (seenNames.has(name)) {
+      throw new PackError("DuplicateZipEntry", `pack.zip contains duplicate entry ${name}`);
+    }
+    seenNames.add(name);
+    if (method !== 0 && method !== 8) {
+      throw new PackError("UnsupportedZip", `ZIP compression method ${method} is not supported`);
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > PACK_LIMITS.maxTotalUncompressedBytes) {
+      throw new PackError(
+        "ZipLimitExceeded",
+        `pack.zip exceeds the ${PACK_LIMITS.maxTotalUncompressedBytes} byte decompressed limit`,
+      );
+    }
+    entries.push({ name, method, crc32, compressedSize, uncompressedSize, localHeaderOffset });
 
     offset = nameEnd + extraLength + commentLength;
   }
@@ -265,8 +273,11 @@ function readZipEntries(zipBytes: Uint8Array): Map<string, Uint8Array> {
   }
 
   const files = new Map<string, Uint8Array>();
+  let actualTotalUncompressed = 0;
   for (const entry of entries) {
-    const data = readZipEntryData(zipBytes, view, entry);
+    const remainingBudget = PACK_LIMITS.maxTotalUncompressedBytes - actualTotalUncompressed;
+    const data = readZipEntryData(zipBytes, view, entry, remainingBudget);
+    actualTotalUncompressed += data.length;
     files.set(entry.name, data);
   }
   return files;
@@ -275,15 +286,34 @@ function readZipEntries(zipBytes: Uint8Array): Map<string, Uint8Array> {
 function findEocd(view: DataView): number {
   const minimum = Math.max(0, view.byteLength - 22 - 0xffff);
   for (let offset = view.byteLength - 22; offset >= minimum; offset--) {
-    if (view.getUint32(offset, true) === 0x06054b50) return offset;
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      const commentLength = view.getUint16(offset + 20, true);
+      if (offset + 22 + commentLength === view.byteLength) {
+        return offset;
+      }
+    }
   }
   throw new PackError("InvalidZip", "ZIP end-of-central-directory record was not found");
 }
 
-function readZipEntryData(zipBytes: Uint8Array, view: DataView, entry: ZipEntry): Uint8Array {
+function readZipEntryData(
+  zipBytes: Uint8Array,
+  view: DataView,
+  entry: ZipEntry,
+  remainingBudget: number,
+): Uint8Array {
   const offset = entry.localHeaderOffset;
   if (offset + 30 > zipBytes.length || view.getUint32(offset, true) !== 0x04034b50) {
     throw new PackError("InvalidZip", `ZIP local header is invalid for ${entry.name}`);
+  }
+
+  const localFlags = view.getUint16(offset + 6, true);
+  if (localFlags & 0x1) {
+    throw new PackError("UnsupportedZip", `encrypted ZIP entry ${entry.name} is not supported`);
+  }
+  const localMethod = view.getUint16(offset + 8, true);
+  if (localMethod !== entry.method) {
+    throw new PackError("InvalidZip", `ZIP local and central compression methods differ for ${entry.name}`);
   }
 
   const localNameLength = view.getUint16(offset + 26, true);
@@ -303,26 +333,100 @@ function readZipEntryData(zipBytes: Uint8Array, view: DataView, entry: ZipEntry)
   }
 
   const compressed = zipBytes.subarray(dataStart, dataEnd);
+  let output: Uint8Array;
   if (entry.method === 0) {
     if (compressed.length !== entry.uncompressedSize) {
       throw new PackError("InvalidZip", `ZIP stored size mismatch for ${entry.name}`);
     }
-    return compressed.slice();
+    if (compressed.length > remainingBudget) {
+      throw new PackError(
+        "ZipLimitExceeded",
+        `pack.zip exceeds the ${PACK_LIMITS.maxTotalUncompressedBytes} byte decompressed limit`,
+      );
+    }
+    output = compressed.slice();
+  } else {
+    const maxBytes = Math.min(entry.uncompressedSize, remainingBudget);
+    output = inflateBounded(compressed, maxBytes, entry.name);
+    if (output.length !== entry.uncompressedSize) {
+      throw new PackError("InvalidZip", `ZIP inflated size mismatch for ${entry.name}`);
+    }
   }
 
-  let output: Uint8Array;
-  try {
-    output = inflateSync(compressed, { out: new Uint8Array(entry.uncompressedSize) });
-  } catch (cause) {
-    throw new PackError(
-      "InvalidZip",
-      `ZIP inflate failed for ${entry.name}: ${cause instanceof Error ? cause.message : String(cause)}`,
-    );
-  }
-  if (output.length !== entry.uncompressedSize) {
-    throw new PackError("InvalidZip", `ZIP inflated size mismatch for ${entry.name}`);
+  const actualCrc = crc32Bytes(output);
+  if (actualCrc !== entry.crc32) {
+    throw new PackError("InvalidZip", `ZIP CRC-32 mismatch for ${entry.name}`);
   }
   return output;
+}
+
+function inflateBounded(compressed: Uint8Array, maxBytes: number, entryName: string): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let exceeded = false;
+  const inflater = new Inflate((chunk) => {
+    total += chunk.length;
+    if (total > maxBytes) {
+      exceeded = true;
+      throw new PackError(
+        "ZipLimitExceeded",
+        `ZIP entry ${entryName} exceeds declared or maximum decompressed size`,
+      );
+    }
+    chunks.push(chunk.slice());
+  });
+
+  try {
+    const step = 64 * 1024;
+    if (compressed.length === 0) {
+      inflater.push(compressed, true);
+    } else {
+      for (let pos = 0; pos < compressed.length; pos += step) {
+        const end = Math.min(pos + step, compressed.length);
+        inflater.push(compressed.subarray(pos, end), end === compressed.length);
+      }
+    }
+  } catch (cause) {
+    if (cause instanceof PackError) throw cause;
+    if (exceeded) {
+      throw new PackError(
+        "ZipLimitExceeded",
+        `ZIP entry ${entryName} exceeds declared or maximum decompressed size`,
+      );
+    }
+    throw new PackError(
+      "InvalidZip",
+      `ZIP inflate failed for ${entryName}: ${cause instanceof Error ? cause.message : String(cause)}`,
+    );
+  }
+
+  const out = new Uint8Array(total);
+  let cursor = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, cursor);
+    cursor += chunk.length;
+  }
+  return out;
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Bytes(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = (CRC32_TABLE[(crc ^ (bytes[i] as number)) & 0xff] as number) ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function validateEntryName(name: string): void {
@@ -356,8 +460,16 @@ function decodeUtf8(bytes: Uint8Array, label: string): string {
 function parseJson(text: string, label: string): unknown {
   try {
     return JSON.parse(text);
-  } catch (cause) {
-    throw new PackError(label === "manifest.json" ? "InvalidManifest" : "InvalidZip", `${label} is not valid JSON`);
+  } catch {
+    const code: PackErrorCode =
+      label === "manifest.json"
+        ? "InvalidManifest"
+        : label === "private_roots.json"
+          ? "InvalidPrivateRoots"
+          : label === "receipt.json"
+            ? "InvalidReceipt"
+            : "InvalidZip";
+    throw new PackError(code, `${label} is not valid JSON`);
   }
 }
 
@@ -472,6 +584,17 @@ export function createPackZip(input: CreatePackInput): Uint8Array {
   }
   if (input.readme !== undefined) {
     files["README.txt"] = strToU8(input.readme);
+  }
+
+  let totalBytes = 0;
+  for (const data of Object.values(files)) {
+    totalBytes += data.length;
+  }
+  if (totalBytes > PACK_LIMITS.maxTotalUncompressedBytes) {
+    throw new PackError(
+      "ZipLimitExceeded",
+      `pack.zip exceeds the ${PACK_LIMITS.maxTotalUncompressedBytes} byte decompressed limit`,
+    );
   }
 
   return zipSync(files);
