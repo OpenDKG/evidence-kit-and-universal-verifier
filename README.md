@@ -175,6 +175,7 @@ evidence-kit-and-universal-verifier/
     TRUST_MODEL.md
     PHASE2_NOTES.md
     PHASE3_NOTES.md
+    ACCESSIBILITY.md
     DEPLOY.md
     RELEASE.md
   spikes/             # Phase 0 browser bundling spike

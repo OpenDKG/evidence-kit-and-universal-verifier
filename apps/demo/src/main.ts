@@ -66,6 +66,8 @@ tabUal.addEventListener("click", () => selectTab("ual"));
 tabFingerprint.addEventListener("click", () => selectTab("fingerprint"));
 tabC2pa.addEventListener("click", () => selectTab("c2pa"));
 
+const tabButtons = [tabPack, tabUal, tabFingerprint, tabC2pa] as const;
+
 function selectTab(tab: "pack" | "ual" | "fingerprint" | "c2pa"): void {
   const selected = {
     pack: tab === "pack",
@@ -81,11 +83,34 @@ function selectTab(tab: "pack" | "ual" | "fingerprint" | "c2pa"): void {
   tabUal.setAttribute("aria-selected", String(selected.ual));
   tabFingerprint.setAttribute("aria-selected", String(selected.fingerprint));
   tabC2pa.setAttribute("aria-selected", String(selected.c2pa));
+  tabPack.tabIndex = selected.pack ? 0 : -1;
+  tabUal.tabIndex = selected.ual ? 0 : -1;
+  tabFingerprint.tabIndex = selected.fingerprint ? 0 : -1;
+  tabC2pa.tabIndex = selected.c2pa ? 0 : -1;
   panelPack.classList.toggle("hidden", !selected.pack);
   panelUal.classList.toggle("hidden", !selected.ual);
   panelFingerprint.classList.toggle("hidden", !selected.fingerprint);
   panelC2pa.classList.toggle("hidden", !selected.c2pa);
 }
+
+const tablist = document.querySelector<HTMLElement>(".tabs");
+tablist?.addEventListener("keydown", (event) => {
+  const index = tabButtons.indexOf(document.activeElement as (typeof tabButtons)[number]);
+  if (index === -1) return;
+  let next = index;
+  if (event.key === "ArrowRight") next = (index + 1) % tabButtons.length;
+  else if (event.key === "ArrowLeft") next = (index - 1 + tabButtons.length) % tabButtons.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = tabButtons.length - 1;
+  else return;
+  event.preventDefault();
+  const target = tabButtons[next];
+  if (!target) return;
+  target.focus();
+  target.click();
+});
+
+selectTab("pack");
 
 dropzone.addEventListener("click", () => packFile.click());
 dropzone.addEventListener("keydown", (event) => {
