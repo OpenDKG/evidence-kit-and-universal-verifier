@@ -43,6 +43,22 @@ try {
     throw new Error(`C2PA result did not report a valid signature state:\n${text}`);
   }
   console.log("PASS: C2PA manifest read in Firefox.");
+
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.locator("#tab-c2pa").click();
+  await page.locator("#c2pa-trust").check();
+  await page.locator("#load-c2pa-sample").click();
+  await page.locator(".verdict").waitFor({ state: "visible", timeout: 120_000 });
+  const trustText = await page.locator(".verdict").innerText();
+  await page.screenshot({ path: resolve(mediaDir, "demo-c2pa-trust.png"), fullPage: true });
+  if (!trustText.includes("signer not in the configured trust list")) {
+    throw new Error(`C2PA trust result did not report an untrusted signer:\n${trustText}`);
+  }
+  if (!trustText.includes("SIGNINGCREDENTIAL.UNTRUSTED")) {
+    throw new Error(`C2PA trust result did not include the untrusted validation code:\n${trustText}`);
+  }
+  console.log("PASS: C2PA trust evaluation reports the untrusted signer.");
+
   if (errors.length > 0) console.log(`Console errors: ${errors.join(" | ")}`);
 } finally {
   await browser.close();

@@ -154,10 +154,16 @@
             <span>File with C2PA metadata</span>
             <input id="c2pa-file" type="file" />
           </label>
+          <label class="checkbox-field">
+            <input id="c2pa-trust" type="checkbox" />
+            <span>
+              Check the signer against the official C2PA trust list
+              <small>may trigger OCSP/CRL network requests</small>
+            </span>
+          </label>
           <p class="hint">
-            The file is read locally. C2PA verification may trigger OCSP/CRL
-            network requests. This viewer does not configure a trust list, so a
-            valid signature is not a statement that the signer is trusted.
+            The file is read locally. The official trust list is fetched only when
+            the checkbox is on. A valid signature is not proof of factual truth.
           </p>
           <div class="actions">
             <button id="run-c2pa" class="btn primary">Inspect C2PA</button>

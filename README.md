@@ -254,7 +254,7 @@ pnpm verify:live          # verify all real fixtures against Base Sepolia
 - **Phase 0** — protocol audit, golden vectors, browser bundling spike, real KA reproductions. **Complete.**
 - **Phase 1** — `@opendkg/evidence-core` + `dkg-verify` CLI. **Exit gate closed: live 5/5 KAs, 24+ tamper variants, ZIP guards, ABI/deployment parity, JSON Schema.**
 - **Phase 2** — zero-install web app + `<verify-proof>` Web Component. **Implemented; Firefox, UAL + payload, mobile, history, and zero-upload audited. Accessibility and static deployment remain.**
-- **Phase 3** — optional C2PA content-credentials viewer and local PDF/file fingerprint matching. **File fingerprint core, CLI, and demo tab; C2PA viewer is implemented with trust evaluation disabled. Trust-list configuration remains.**
+- **Phase 3** — optional C2PA content-credentials viewer and local PDF/file fingerprint matching. **File fingerprint core, CLI, and demo tab; C2PA viewer with optional official trust-list evaluation. Custom anchors and TSA trust remain.**
 
 The architecture is deliberately protocol-adapter shaped: DKG V10 is the first complete adapter. Additional evidence formats are out of scope until the DKG MVP ships cleanly.
 

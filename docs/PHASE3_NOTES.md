@@ -73,20 +73,28 @@ The viewer reports:
 - validation statuses with explanations;
 - the raw manifest store.
 
-Trust evaluation is intentionally disabled (`verifyTrust: false`). The UI says
-*signature valid; trust list not configured*, and discloses that C2PA validation
-may trigger OCSP/CRL network requests.
+Trust evaluation is opt-in. By default the UI says *signature valid; trust list
+not configured*. When the checkbox is enabled, the viewer fetches the official
+C2PA trust list
+(`c2pa-org/conformance-public/trust-list/C2PA-TRUST-LIST.pem`) and reports an
+explicit signer decision. It discloses that C2PA validation may trigger OCSP/CRL
+network requests.
 
-The smoke test uses `https://reconize.me/corpus/files/untrusted-photo.jpg` (a
-public C2PA corpus file signed by a certificate that is not on the C2PA trust
-list) and confirms the viewer reports `Valid` with the trust-list warning.
+The smoke test uses
+`https://reconize.me/corpus/files/untrusted-photo.jpg` (a public C2PA corpus
+file signed by a certificate that is not on the C2PA trust list) and confirms:
+
+- without trust evaluation: `Valid`, *trust list not configured*;
+- with trust evaluation: `Valid`, *signer not in the configured trust list*, and
+  the `signingCredential.untrusted` validation code.
 
 ![C2PA viewer](media/demo-c2pa.png)
 
+![C2PA trust evaluation](media/demo-c2pa-trust.png)
+
 ## Not implemented yet
 
-- Configuring a C2PA trust list and reporting an explicit trusted/untrusted
-  signer decision.
+- Custom trust anchors or the C2PA timestamp-authority trust list.
 - Searching a KA fetched from a DKG node; the current input is an explicit
   payload or pack.
 - Any blockchain indexing or "drop a PDF and find its UAL" flow.

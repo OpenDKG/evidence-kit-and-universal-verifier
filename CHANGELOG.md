@@ -24,7 +24,8 @@
 - Phase 3 start: local SHA-256 file fingerprints, digest literal search in
   verified KA payloads, the `dkg-verify fingerprint` CLI command, a
   **File fingerprint** tab in the demo, and a lazy-loaded **C2PA** viewer with
-  signature/signer/action reporting and the trust-list warning.
+  signature/signer/action reporting. C2PA trust evaluation is opt-in against
+  the official C2PA trust list and reports untrusted signers explicitly.
 
 ### Known limits
 

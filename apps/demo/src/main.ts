@@ -47,6 +47,7 @@ const fpRpc = $<HTMLInputElement>("fp-rpc");
 const fpStateIndex = $<HTMLInputElement>("fp-state-index");
 const runFingerprintButton = $<HTMLButtonElement>("run-fingerprint");
 const c2paFile = $<HTMLInputElement>("c2pa-file");
+const c2paTrust = $<HTMLInputElement>("c2pa-trust");
 const runC2paButton = $<HTMLButtonElement>("run-c2pa");
 const loadC2paSampleButton = $<HTMLButtonElement>("load-c2pa-sample");
 const ualRpc = $<HTMLInputElement>("ual-rpc");
@@ -127,7 +128,7 @@ runC2paButton.addEventListener("click", () => {
     showMessage("Choose a file with C2PA metadata.", "error");
     return;
   }
-  void inspectC2paFile(file, file.name);
+  void inspectC2paFile(file, file.name, c2paTrust.checked);
 });
 loadC2paSampleButton.addEventListener("click", () => void loadC2paSample());
 historySelect.addEventListener("change", () => {
@@ -491,7 +492,11 @@ async function loadC2paSample(): Promise<void> {
     const file = new File([blob], "untrusted-photo.jpg", {
       type: blob.type || "image/jpeg",
     });
-    await inspectC2paFile(file, "untrusted-photo.jpg (public C2PA sample)");
+    await inspectC2paFile(
+      file,
+      "untrusted-photo.jpg (public C2PA sample)",
+      c2paTrust.checked,
+    );
   } catch (error) {
     showMessage(error instanceof Error ? error.message : String(error), "error");
   } finally {
@@ -499,13 +504,17 @@ async function loadC2paSample(): Promise<void> {
   }
 }
 
-async function inspectC2paFile(file: File, label: string): Promise<void> {
+async function inspectC2paFile(
+  file: File,
+  label: string,
+  verifyTrust: boolean,
+): Promise<void> {
   hideMessage();
   setButtonBusy(runC2paButton, true, "Reading C2PA…");
   try {
     const { inspectC2pa } = await import("./c2pa.js");
-    const result = await inspectC2pa(file);
-    renderC2paResult(result, label);
+    const result = await inspectC2pa(file, { verifyTrust });
+    renderC2paResult(result, label, verifyTrust);
   } catch (error) {
     showMessage(error instanceof Error ? error.message : String(error), "error");
   } finally {
@@ -513,7 +522,11 @@ async function inspectC2paFile(file: File, label: string): Promise<void> {
   }
 }
 
-function renderC2paResult(inspection: C2paInspection, label: string): void {
+function renderC2paResult(
+  inspection: C2paInspection,
+  label: string,
+  trustEvaluated: boolean,
+): void {
   const card = document.createElement("article");
   const body = document.createElement("div");
   body.className = "verdict-body";
@@ -568,7 +581,9 @@ function renderC2paResult(inspection: C2paInspection, label: string): void {
     : state === "Trusted"
       ? "C2PA manifest is trusted."
       : state === "Valid"
-        ? "Signature valid; trust list not configured."
+        ? (trustEvaluated
+            ? "Signature valid; signer not in the configured trust list."
+            : "Signature valid; trust list not configured.")
         : "C2PA manifest present.";
   const lead = document.createElement("p");
   lead.textContent = "C2PA content credentials are a separate check from DKG anchoring. A valid signature is not proof of factual truth, publisher honesty, or a trusted signer.";
@@ -591,6 +606,7 @@ function renderC2paResult(inspection: C2paInspection, label: string): void {
   addMeta(meta, "Manifest title", manifest?.title ?? "n/a");
   addMeta(meta, "Format", manifest?.format ?? "n/a");
   addMeta(meta, "Claim generator", manifest?.claim_generator ?? "n/a");
+  addMeta(meta, "Trust evaluation", trustEvaluated ? "official C2PA list" : "not configured");
   addMeta(meta, "Signature algorithm", signature?.alg ?? "n/a");
   addMeta(meta, "Certificate serial", signature?.cert_serial_number ?? "n/a", true);
   addMeta(meta, "Ingredients", String(manifest?.ingredients?.length ?? 0));
@@ -640,7 +656,9 @@ function renderC2paResult(inspection: C2paInspection, label: string): void {
   warnings.className = "warnings";
   for (const text of [
     "C2PA verification may trigger OCSP/CRL network requests.",
-    "This viewer does not configure a trust list; a valid signature does not mean the signer is trusted.",
+    trustEvaluated
+      ? "Trust was evaluated against the official C2PA list; OCSP/CRL requests may have been made."
+      : "This viewer does not configure a trust list; a valid signature does not mean the signer is trusted.",
     "C2PA evidence is separate from the DKG Merkle commitment.",
   ]) {
     const item = document.createElement("li");
