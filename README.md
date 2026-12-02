@@ -8,12 +8,32 @@ Evidence Kit & Universal Verifier is an open-source toolkit for answering one na
 
 It is built for auditors, developers, data publishers, and downstream applications that need to check **byte integrity and provenance** without running a DKG node, without uploading private data to a server, and without trusting a vendor's verification page.
 
-> **Status:** Phases 0–3 implemented (core engine, CLI, static web app, `<verify-proof>` Web Component, file fingerprint matching, and lazy-loaded C2PA viewer). The API is not stable yet.
+> **Demo & Preview Status:** This repository is currently an open-source **demo / preview** (CLI, zero-upload static web app, and `<verify-proof>` Web Component, Phases 0–3 implemented). It will be expanded into a full standalone desktop application once code-signing approval is obtained.
 >
-> **Demo preview:** The verifier runs locally from this checkout. npm
-> publication is intentionally deferred for now; no npm account or token is
-> needed to use or review the demo. The `@opendkg` npm scope is the intended
-> scope if publishing is resumed later.
+> **Website:** [opendkg.org/verifier/](https://opendkg.org/verifier/) · **Source:** [github.com/OpenDKG/evidence-kit-and-universal-verifier](https://github.com/OpenDKG/evidence-kit-and-universal-verifier)
+>
+> **npm publishing:** Intentionally deferred for now; no npm account or token is needed to install or review the demo. The `@opendkg` scope is reserved if npm publishing is resumed later.
+
+---
+
+## Quick Install (1-Line Installer — Windows, macOS & Linux)
+
+Requires **Node.js 22+** and **Git**. Installs the `dkg-verify` CLI natively on Windows, macOS, and Linux from this repository:
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/OpenDKG/evidence-kit-and-universal-verifier/main/scripts/install.ps1 | iex
+```
+
+**macOS & Linux (`sh`):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/OpenDKG/evidence-kit-and-universal-verifier/main/scripts/install.sh | sh
+```
+
+Then verify your installation:
+```bash
+dkg-verify --help
+```
 
 ---
 
