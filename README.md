@@ -8,11 +8,11 @@ Evidence Kit & Universal Verifier is an open-source toolkit for answering one na
 
 It is built for auditors, developers, data publishers, and downstream applications that need to check **byte integrity and provenance** without running a DKG node, without uploading private data to a server, and without trusting a vendor's verification page.
 
-> **Demo & Preview Status:** This repository is currently an open-source **demo / preview** (CLI, zero-upload static web app, and `<verify-proof>` Web Component, Phases 0–3 implemented). It will be expanded into a full standalone desktop application once code-signing approval is obtained.
+> **Status (Preview 0.1.0):** Live zero-install **Web Verifier**, cross-platform **CLI** (`Windows`, `macOS`, `Linux`), and embeddable **`<verify-proof>`** Web Component (Phases 0–3 implemented). Zero file uploads, Apache-2.0.
 >
-> **Website:** [opendkg.org/verifier/](https://opendkg.org/verifier/) · **Source:** [github.com/OpenDKG/evidence-kit-and-universal-verifier](https://github.com/OpenDKG/evidence-kit-and-universal-verifier)
+> **Live Web App:** [opendkg.org/verifier/app/](https://opendkg.org/verifier/app/) · **Project Site:** [opendkg.org/verifier/](https://opendkg.org/verifier/) · **Source:** [github.com/OpenDKG/evidence-kit-and-universal-verifier](https://github.com/OpenDKG/evidence-kit-and-universal-verifier)
 >
-> **npm publishing:** Intentionally deferred for now; no npm account or token is needed to install or review the demo. The `@opendkg` scope is reserved if npm publishing is resumed later.
+> **npm publishing:** Intentionally deferred for now; no npm account or token is needed to use the web app or install the CLI. The `@opendkg` scope is reserved if npm publishing is resumed later.
 
 ---
 
